@@ -1,0 +1,39 @@
+spring:
+  # POC 持久化：H2 内存库 + PostgreSQL 兼容模式（schema 可平滑迁生产 PostgreSQL）
+  datasource:
+    url: jdbc:h2:mem:myrtd;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always          # 启动时执行 schema.sql + data.sql
+  h2:
+    console:
+      enabled: true         # POC 调试：浏览器访问 /h2-console
+
+# RTD 基础设施配置（对应 docs/architecture.md §4.1）
+# 消息传输、事件归档、回放均为可配置能力。
+myrtd:
+  infrastructure:
+    message-bus:
+      backend: ibmmq            # ibmmq | kafka | rabbitmq
+      ordering: per-equipment   # 同设备事件保序
+
+    event-store:
+      enabled: true             # 总开关；false 时禁用归档与回放，系统照常实时派工
+      backend: timescaledb      # timescaledb | clickhouse | file | none
+      scope:                    # 按工序区粒度开关与保留策略，控制存储成本
+        - area: PHOTO
+          archive: true
+          retention-days: 90
+          sampling: 1.0
+        - area: ETCH
+          archive: true
+          retention-days: 30
+          sampling: 1.0
+        - area: DEFAULT         # 其余工序区默认不归档
+          archive: false
+
+    simulation:
+      enabled: true             # 依赖 event-store.enabled；仅对已归档工序区可回放
