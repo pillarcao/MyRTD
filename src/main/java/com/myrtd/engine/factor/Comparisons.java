@@ -19,12 +19,17 @@ public final class Comparisons {
         };
     }
 
+    /**
+     * 归一化以统一布尔/数值的相等比较：true↔1、false↔0，数值统一为 double。
+     * 因子常以 1/0 表达布尔语义（如 mask_match），需与规则里的 true/false 等价比较。
+     */
     private static Object normalize(Object o) {
+        if (o instanceof Boolean b) return b ? 1.0 : 0.0;
         if (o instanceof Number n) return n.doubleValue();
         if (o instanceof String s) {
             String t = s.trim();
-            if ("true".equalsIgnoreCase(t)) return Boolean.TRUE;
-            if ("false".equalsIgnoreCase(t)) return Boolean.FALSE;
+            if ("true".equalsIgnoreCase(t)) return 1.0;
+            if ("false".equalsIgnoreCase(t)) return 0.0;
         }
         return o;
     }
