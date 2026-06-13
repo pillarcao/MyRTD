@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.3.0</version>
+        <version>3.2.5</version>
         <relativePath/>
     </parent>
 
@@ -19,12 +19,18 @@
 
     <properties>
         <java.version>17</java.version>
+        <start-class>com.myrtd.MyRtdApplication</start-class>
     </properties>
 
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter</artifactId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <!-- JSON 规则解析（RuleParser）；jackson-databind 亦随 web starter 引入 -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
         </dependency>
 
         <!-- 持久化：POC 用 H2（嵌入式，PostgreSQL 兼容模式），生产切 PostgreSQL -->

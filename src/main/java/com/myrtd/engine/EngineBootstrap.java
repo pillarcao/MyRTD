@@ -1,8 +1,14 @@
 package com.myrtd.engine;
 
 import com.myrtd.engine.factor.FactorRegistry;
+import com.myrtd.engine.factor.factors.BottleneckStarvingFactor;
+import com.myrtd.engine.factor.factors.CriticalRatioFactor;
+import com.myrtd.engine.factor.factors.FifoTimeFactor;
+import com.myrtd.engine.factor.factors.HotLotFactor;
 import com.myrtd.engine.factor.factors.MaskMatchFactor;
 import com.myrtd.engine.factor.factors.QTimeUrgencyFactor;
+import com.myrtd.engine.factor.factors.SetupCostFactor;
+import com.myrtd.engine.factor.factors.WipCapPressureFactor;
 import com.myrtd.engine.operator.OperatorRegistry;
 import com.myrtd.engine.operator.impl.ActionOp;
 import com.myrtd.engine.operator.impl.DeriveOp;
@@ -37,10 +43,15 @@ public final class EngineBootstrap {
     /** 注册示例因子。实际项目按工序区扩充（加因子 = 引擎零改动）。 */
     public static FactorRegistry defaultFactors() {
         FactorRegistry reg = new FactorRegistry();
-        reg.register(new QTimeUrgencyFactor());
-        reg.register(new MaskMatchFactor());
-        // TODO: CriticalRatioFactor / SetupCostFactor / HotLotFactor /
-        //       BottleneckStarvingFactor / WipCapPressureFactor / FifoTimeFactor / ...
+        reg.register(new QTimeUrgencyFactor());     // 时效: Q-time 指数紧急度
+        reg.register(new MaskMatchFactor());        // 资源: 光罩匹配
+        reg.register(new CriticalRatioFactor());    // 交期: 关键比
+        reg.register(new SetupCostFactor());        // 换型: 换罩成本
+        reg.register(new HotLotFactor());           // 优先级: 急单
+        reg.register(new FifoTimeFactor());         // 公平: FIFO 等待
+        // 瓶颈/WIP 因子需配置目标区与水位，按工序区实例化（此处用光刻示例值）
+        reg.register(new BottleneckStarvingFactor("PHOTO", 10));
+        reg.register(new WipCapPressureFactor("PHOTO", 50));
         return reg;
     }
 

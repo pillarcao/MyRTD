@@ -1,3 +1,6 @@
+server:
+  port: 8087
+
 spring:
   # POC 持久化：H2 内存库 + PostgreSQL 兼容模式（schema 可平滑迁生产 PostgreSQL）
   datasource:
@@ -21,8 +24,8 @@ myrtd:
       ordering: per-equipment   # 同设备事件保序
 
     event-store:
-      enabled: true             # 总开关；false 时禁用归档与回放，系统照常实时派工
-      backend: timescaledb      # timescaledb | clickhouse | file | none
+      enabled: false            # POC 关闭归档/回放（无需 TimescaleDB）；生产按工序区开启
+      backend: none             # timescaledb | clickhouse | file | none
       scope:                    # 按工序区粒度开关与保留策略，控制存储成本
         - area: PHOTO
           archive: true

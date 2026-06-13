@@ -29,14 +29,22 @@ public class LithoDemo {
                 factors,
                 new InMemoryStateView());
 
-        Decision decision = interpreter.evaluate(buildLithoRule(), ctx, "demo-001");
+        // 模式一：多键排序（mask_match 优先 → 严格按组, 避免换罩）
+        runRule(interpreter, ctx, buildLithoKeysRule(), "litho-keys (多键排序)");
 
-        System.out.println("==== 设备 SCANNER-03 派工决策 (rule=litho-default) ====");
+        // 模式二：加权打分（紧急度/急单 可在权衡中反超换罩成本）
+        runRule(interpreter, ctx, buildLithoWeightedRule(), "litho-weighted (加权打分)");
+    }
+
+    private static void runRule(RuleInterpreter interpreter, DispatchContext ctx, RtdRule rule, String title) {
+        Decision decision = interpreter.evaluate(rule, ctx, "demo-" + rule.id());
+
+        System.out.println("\n==== 设备 SCANNER-03 派工决策 [" + title + "] ====");
         decision.recommended().ifPresentOrElse(
                 c -> System.out.println("推荐派工: " + c.lotId()),
                 () -> System.out.println("无可行候选"));
 
-        System.out.println("\n-- 排序候选 --");
+        System.out.println("-- 排序候选 --");
         System.out.printf("%-4s %-9s %-8s %s%n", "#", "Lot", "标签", "因子");
         DecisionTrace t = decision.trace();
         for (DecisionTrace.CandidateTrace c : t.candidates()) {
@@ -46,14 +54,15 @@ public class LithoDemo {
                     c.factorExplains());
         }
 
-        System.out.println("\n-- 管道执行轨迹 (可拔查) --");
+        System.out.print("-- 管道轨迹: ");
         for (DecisionTrace.StepTrace s : t.steps()) {
-            System.out.printf("  %-8s  in=%-3d out=%-3d%n", s.op(), s.inputCount(), s.outputCount());
+            System.out.printf("%s(%d→%d) ", s.op(), s.inputCount(), s.outputCount());
         }
+        System.out.println();
     }
 
-    /** 程序化构造 litho-default 规则（与 data.sql 的 pipeline_json 等价）。 */
-    private static RtdRule buildLithoRule() {
+    /** 多键排序规则（与 data.sql 的 litho-default pipeline_json 等价）。 */
+    private static RtdRule buildLithoKeysRule() {
         List<RtdRule.PipelineStep> pipeline = List.of(
                 new RtdRule.PipelineStep("LIST", Map.of(
                         "wipStates", List.of("WAITING", "RUNNABLE"))),
@@ -71,8 +80,33 @@ public class LithoDemo {
                 new RtdRule.PipelineStep("SELECT", Map.of("mode", "TOP_N", "n", 5)),
                 new RtdRule.PipelineStep("ACTION", Map.of("type", "RECOMMEND")));
 
-        return new RtdRule(
-                "litho-default",
+        return new RtdRule("litho-keys",
+                new RtdRule.Envelope("EQUIPMENT_IDLE", new RtdRule.Scope("area", "PHOTO")),
+                pipeline);
+    }
+
+    /** 加权打分规则：紧急度/急单 与 换罩成本/交期 在同一综合分里权衡。 */
+    private static RtdRule buildLithoWeightedRule() {
+        List<RtdRule.PipelineStep> pipeline = List.of(
+                new RtdRule.PipelineStep("LIST", Map.of(
+                        "wipStates", List.of("WAITING", "RUNNABLE"))),
+                new RtdRule.PipelineStep("DERIVE", Map.of(
+                        "factors", List.of("q_time_urgency", "mask_match", "cr", "setup_cost", "hot_lot"))),
+                new RtdRule.PipelineStep("FILTER", Map.of(
+                        "rules", List.of(
+                                Map.of("factor", "mask_match", "mode", "soft", "tag", "UNMATCHED")))),
+                new RtdRule.PipelineStep("GROUP", Map.of("by", "none")),
+                new RtdRule.PipelineStep("SORT", Map.of(
+                        "mode", "weighted",
+                        "score", List.of(
+                                Map.of("factor", "q_time_urgency", "weight", 40),
+                                Map.of("factor", "hot_lot", "weight", 30),
+                                Map.of("factor", "setup_cost", "weight", 15, "invert", true),
+                                Map.of("factor", "cr", "weight", 15, "invert", true)))),
+                new RtdRule.PipelineStep("SELECT", Map.of("mode", "TOP_N", "n", 5)),
+                new RtdRule.PipelineStep("ACTION", Map.of("type", "RECOMMEND")));
+
+        return new RtdRule("litho-weighted",
                 new RtdRule.Envelope("EQUIPMENT_IDLE", new RtdRule.Scope("area", "PHOTO")),
                 pipeline);
     }
