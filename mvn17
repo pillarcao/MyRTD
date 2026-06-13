@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+#
+# 本项目专用 Maven 包装器：仅为本次调用选择 JDK 17+，不修改全局 JAVA_HOME，
+# 不影响其他仍使用 JDK 1.8 的项目。
+#
+# 用法：
+#   ./mvn17 spring-boot:run      # 启动应用 (http://localhost:8087/)
+#   ./mvn17 clean package        # 打包
+#   ./mvn17 compile              # 编译
+#
+set -e
+
+# 按优先级寻找一个 >=17 的 JDK（其他项目的 JDK 1.8 不受影响）
+JH=""
+for v in 17 21 18 25 22 20 19; do
+  if JH=$(/usr/libexec/java_home -v "$v" 2>/dev/null); then
+    break
+  fi
+done
+
+if [ -z "$JH" ]; then
+  echo "✗ 未找到 JDK 17+。本项目需要 Java 17 或更高版本（Spring Boot 3.x 要求）。" >&2
+  echo "  可用 JDK：" >&2
+  /usr/libexec/java_home -V 2>&1 | sed 's/^/    /' >&2
+  exit 1
+fi
+
+export JAVA_HOME="$JH"
+echo "▶ 本项目使用 JDK: $("$JAVA_HOME/bin/java" -version 2>&1 | head -1) ($JAVA_HOME)"
+exec mvn "$@"
