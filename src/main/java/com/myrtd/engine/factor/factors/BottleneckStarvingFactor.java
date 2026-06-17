@@ -3,6 +3,9 @@ package com.myrtd.engine.factor.factors;
 import com.myrtd.engine.Candidate;
 import com.myrtd.engine.DispatchContext;
 import com.myrtd.engine.factor.Factor;
+import com.myrtd.engine.factor.FactorCategory;
+import com.myrtd.engine.factor.FactorMeta;
+import com.myrtd.engine.factor.ValueType;
 
 /**
  * 瓶颈喂料因子（rule-model.md §6.1，TOC "别让瓶颈饿着"）。
@@ -24,6 +27,13 @@ public class BottleneckStarvingFactor implements Factor {
     @Override
     public String key() {
         return "bottleneck_starving";
+    }
+
+    @Override
+    public FactorMeta describe() {
+        return FactorMeta.of("bottleneck_starving", "瓶颈喂料",
+                "下游瓶颈站 WIP 低于缓冲下限时的饥饿度（TOC '别让瓶颈饿着'）；值越大越应喂料、越优先",
+                FactorCategory.产能, ValueType.NUMBER, true, "SORT");
     }
 
     @Override

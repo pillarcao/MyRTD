@@ -3,6 +3,9 @@ package com.myrtd.engine.factor.factors;
 import com.myrtd.engine.Candidate;
 import com.myrtd.engine.DispatchContext;
 import com.myrtd.engine.factor.Factor;
+import com.myrtd.engine.factor.FactorCategory;
+import com.myrtd.engine.factor.FactorMeta;
+import com.myrtd.engine.factor.ValueType;
 
 import java.util.Collection;
 import java.util.Map;
@@ -26,6 +29,13 @@ public class SetupCostFactor implements Factor {
     @Override
     public String key() {
         return "setup_cost";
+    }
+
+    @Override
+    public FactorMeta describe() {
+        return FactorMeta.of("setup_cost", "换型成本",
+                "需换罩的换型代价（一致=0，需换罩=changeCost）；排序/打分中越小越优先",
+                FactorCategory.换型, ValueType.NUMBER, false, "SORT");
     }
 
     @Override

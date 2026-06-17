@@ -3,6 +3,9 @@ package com.myrtd.engine.factor.factors;
 import com.myrtd.engine.Candidate;
 import com.myrtd.engine.DispatchContext;
 import com.myrtd.engine.factor.Factor;
+import com.myrtd.engine.factor.FactorCategory;
+import com.myrtd.engine.factor.FactorMeta;
+import com.myrtd.engine.factor.ValueType;
 
 /**
  * WIP 上限压力因子（rule-model.md §6.1，CONWIP/WIP 上限）。
@@ -23,6 +26,13 @@ public class WipCapPressureFactor implements Factor {
     @Override
     public String key() {
         return "wip_cap_pressure";
+    }
+
+    @Override
+    public FactorMeta describe() {
+        return FactorMeta.of("wip_cap_pressure", "WIP上限压力",
+                "本站/下游 WIP 超过软上限的压力（CONWIP/WIP 上限）；值越大越应抑制投入，打分中通常 invert",
+                FactorCategory.产能, ValueType.NUMBER, false, "SORT");
     }
 
     @Override

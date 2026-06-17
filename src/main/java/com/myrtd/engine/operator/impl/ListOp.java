@@ -3,6 +3,9 @@ package com.myrtd.engine.operator.impl;
 import com.myrtd.engine.Candidate;
 import com.myrtd.engine.DispatchContext;
 import com.myrtd.engine.operator.Operator;
+import com.myrtd.engine.operator.OperatorMeta;
+import com.myrtd.engine.operator.ParamSpec;
+import com.myrtd.engine.operator.ParamType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,6 +20,16 @@ public class ListOp implements Operator {
     @Override
     public String op() {
         return "LIST";
+    }
+
+    @Override
+    public OperatorMeta describe() {
+        return new OperatorMeta("LIST", "取候选", "从状态层取候选集（忽略上游，自行取源）", List.of(
+                ParamSpec.scalar("source", "数据源", ParamType.STRING, false, "area_wip", "候选来源标识"),
+                ParamSpec.list("wipStates", "WIP 状态", false,
+                        ParamSpec.scalar("", "状态", ParamType.STRING, false, null, "WAITING/RUNNABLE/HOLD/RUNNING"),
+                        "纳入候选的 WIP 状态，默认 [WAITING, RUNNABLE]")
+        ));
     }
 
     @Override

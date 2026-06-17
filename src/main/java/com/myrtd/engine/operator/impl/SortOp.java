@@ -3,6 +3,9 @@ package com.myrtd.engine.operator.impl;
 import com.myrtd.engine.Candidate;
 import com.myrtd.engine.DispatchContext;
 import com.myrtd.engine.operator.Operator;
+import com.myrtd.engine.operator.OperatorMeta;
+import com.myrtd.engine.operator.ParamSpec;
+import com.myrtd.engine.operator.ParamType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -22,6 +25,26 @@ public class SortOp implements Operator {
     @Override
     public String op() {
         return "SORT";
+    }
+
+    @Override
+    public OperatorMeta describe() {
+        ParamSpec key = ParamSpec.object("", "排序键", false, List.of(
+                ParamSpec.scalar("factor", "因子", ParamType.FACTOR_REF, true, null, "从因子目录选择"),
+                ParamSpec.enumOf("dir", "方向", false, "asc", List.of("asc", "desc"), "升序/降序"),
+                ParamSpec.scalar("order", "优先级", ParamType.NUMBER, false, 0, "多键排序的先后，越小越先")
+        ), "一个排序键");
+        ParamSpec term = ParamSpec.object("", "打分项", false, List.of(
+                ParamSpec.scalar("factor", "因子", ParamType.FACTOR_REF, true, null, "从因子目录选择"),
+                ParamSpec.scalar("weight", "权重", ParamType.NUMBER, false, 1, "该因子的权重"),
+                ParamSpec.scalar("invert", "取反", ParamType.BOOLEAN, false, false, "true=值越小越优先")
+        ), "一个加权打分项");
+        return new OperatorMeta("SORT", "排序",
+                "两种模式：keys=多级排序键；weighted=加权打分降序", List.of(
+                ParamSpec.enumOf("mode", "模式", false, "keys", List.of("keys", "weighted"), "排序模式"),
+                ParamSpec.list("keys", "排序键列表", false, key, "mode=keys 时使用"),
+                ParamSpec.list("score", "打分项列表", false, term, "mode=weighted 时使用")
+        ));
     }
 
     @Override

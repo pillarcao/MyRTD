@@ -4,6 +4,9 @@ import com.myrtd.engine.Candidate;
 import com.myrtd.engine.DispatchContext;
 import com.myrtd.engine.factor.Factor;
 import com.myrtd.engine.operator.Operator;
+import com.myrtd.engine.operator.OperatorMeta;
+import com.myrtd.engine.operator.ParamSpec;
+import com.myrtd.engine.operator.ParamType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +28,22 @@ public class FilterOp implements Operator {
     @Override
     public String op() {
         return "FILTER";
+    }
+
+    @Override
+    public OperatorMeta describe() {
+        ParamSpec rule = ParamSpec.object("", "过滤规则", true, List.of(
+                ParamSpec.scalar("factor", "因子", ParamType.FACTOR_REF, true, null, "从因子目录选择"),
+                ParamSpec.enumOf("mode", "模式", false, "hard", List.of("hard", "soft"),
+                        "hard=不满足即剔除；soft=保留并打标"),
+                ParamSpec.enumOf("op", "比较", false, "==",
+                        List.of("==", "!=", "<", "<=", ">", ">="), "比较算子"),
+                ParamSpec.scalar("value", "阈值", ParamType.STRING, false, true, "比较的目标值，默认 true"),
+                ParamSpec.scalar("tag", "标签", ParamType.STRING, false, null, "soft 模式下不满足时打的标签，如 UNMATCHED")
+        ), "一条期望条件");
+        return new OperatorMeta("FILTER", "过滤", "硬过滤（剔除）+ 软过滤（打标分区）", List.of(
+                ParamSpec.list("rules", "规则列表", false, rule, "过滤规则集合")
+        ));
     }
 
     @Override

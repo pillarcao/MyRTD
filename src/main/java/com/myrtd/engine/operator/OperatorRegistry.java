@@ -1,5 +1,7 @@
 package com.myrtd.engine.operator;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -18,5 +20,14 @@ public class OperatorRegistry {
             throw new IllegalArgumentException("未注册的算子: " + op);
         }
         return o;
+    }
+
+    public boolean has(String op) {
+        return operators.containsKey(op);
+    }
+
+    /** 全部已注册算子（供目录组装/枚举）。 */
+    public Collection<Operator> all() {
+        return List.copyOf(operators.values());
     }
 }

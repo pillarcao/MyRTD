@@ -3,6 +3,9 @@ package com.myrtd.engine.factor.factors;
 import com.myrtd.engine.Candidate;
 import com.myrtd.engine.DispatchContext;
 import com.myrtd.engine.factor.Factor;
+import com.myrtd.engine.factor.FactorCategory;
+import com.myrtd.engine.factor.FactorMeta;
+import com.myrtd.engine.factor.ValueType;
 
 /**
  * Q-time 紧急度因子（rule-model.md §6.3）。
@@ -30,6 +33,13 @@ public class QTimeUrgencyFactor implements Factor {
     @Override
     public String key() {
         return "q_time_urgency";
+    }
+
+    @Override
+    public FactorMeta describe() {
+        return FactorMeta.of("q_time_urgency", "Q-time紧急度",
+                "临近 Q-time 死线的紧急度，指数曲线越近死线越高；值越大越应优先",
+                FactorCategory.时效, ValueType.NUMBER, true, "DERIVE", "FILTER", "SORT");
     }
 
     @Override

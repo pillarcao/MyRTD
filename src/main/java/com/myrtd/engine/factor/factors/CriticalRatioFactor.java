@@ -3,6 +3,9 @@ package com.myrtd.engine.factor.factors;
 import com.myrtd.engine.Candidate;
 import com.myrtd.engine.DispatchContext;
 import com.myrtd.engine.factor.Factor;
+import com.myrtd.engine.factor.FactorCategory;
+import com.myrtd.engine.factor.FactorMeta;
+import com.myrtd.engine.factor.ValueType;
 
 /**
  * Critical Ratio（关键比）因子。CR = 剩余时间 / 剩余工作量。
@@ -14,6 +17,13 @@ public class CriticalRatioFactor implements Factor {
     @Override
     public String key() {
         return "cr";
+    }
+
+    @Override
+    public FactorMeta describe() {
+        return FactorMeta.of("cr", "关键比(CR)",
+                "Critical Ratio = 剩余时间/剩余工作量；越小越紧急（<1 可能延误），排序/打分中越小越优先",
+                FactorCategory.交期, ValueType.NUMBER, false, "FILTER", "SORT");
     }
 
     @Override

@@ -37,4 +37,13 @@ public interface Factor {
     default String explain(Candidate c, DispatchContext ctx) {
         return key() + "=" + compute(c, ctx);
     }
+
+    /**
+     * 自描述元数据，供配置中心目录与校验器使用。默认以 {@link #key()} 兜底，
+     * 各因子覆盖给出中文名、分类、值类型与可消费它的算子（rule-model.md §2）。
+     */
+    default FactorMeta describe() {
+        return FactorMeta.of(key(), key(), key(), FactorCategory.能力,
+                ValueType.NUMBER, null, "DERIVE", "FILTER", "SORT");
+    }
 }

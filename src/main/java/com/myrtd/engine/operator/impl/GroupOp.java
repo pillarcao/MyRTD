@@ -3,6 +3,9 @@ package com.myrtd.engine.operator.impl;
 import com.myrtd.engine.Candidate;
 import com.myrtd.engine.DispatchContext;
 import com.myrtd.engine.operator.Operator;
+import com.myrtd.engine.operator.OperatorMeta;
+import com.myrtd.engine.operator.ParamSpec;
+import com.myrtd.engine.operator.ParamType;
 
 import java.util.List;
 import java.util.Map;
@@ -24,6 +27,23 @@ public class GroupOp implements Operator {
     @Override
     public String op() {
         return "GROUP";
+    }
+
+    @Override
+    public OperatorMeta describe() {
+        ParamSpec lookahead = ParamSpec.object("lookahead", "look-ahead 凑批", false, List.of(
+                ParamSpec.scalar("enabled", "启用", ParamType.BOOLEAN, false, false, "是否启用前瞻等待"),
+                ParamSpec.scalar("horizonMin", "前瞻窗口(min)", ParamType.NUMBER, false, 30, "预看未来多少分钟内将到达的同类 lot"),
+                ParamSpec.scalar("waitIfBelowMin", "不足则等待", ParamType.BOOLEAN, false, true, "不足 minBatch 时是否等待"),
+                ParamSpec.scalar("qtimeGuard", "Q-time 守护", ParamType.BOOLEAN, false, true, "等待不得使任何已在批 lot 超 Q-time 死线")
+        ), "现在开 vs 再等的权衡（Q-time 为硬上界）");
+        return new OperatorMeta("GROUP", "分组/凑批", "批处理设备（炉管/扩散）按属性分组凑批；非批处理透传", List.of(
+                ParamSpec.scalar("by", "分组方式", ParamType.STRING, false, "none", "none=非批处理透传"),
+                ParamSpec.scalar("batchBy", "凑批属性", ParamType.STRING, false, null, "按哪个候选属性分批，如 recipe"),
+                ParamSpec.scalar("minBatch", "最小批量", ParamType.NUMBER, false, null, "凑满下限"),
+                ParamSpec.scalar("maxBatch", "最大批量", ParamType.NUMBER, false, null, "批容量上限"),
+                lookahead
+        ));
     }
 
     @Override

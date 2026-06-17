@@ -3,6 +3,9 @@ package com.myrtd.engine.factor.factors;
 import com.myrtd.engine.Candidate;
 import com.myrtd.engine.DispatchContext;
 import com.myrtd.engine.factor.Factor;
+import com.myrtd.engine.factor.FactorCategory;
+import com.myrtd.engine.factor.FactorMeta;
+import com.myrtd.engine.factor.ValueType;
 
 import java.util.Collection;
 import java.util.Map;
@@ -17,6 +20,13 @@ public class MaskMatchFactor implements Factor {
     @Override
     public String key() {
         return "mask_match";
+    }
+
+    @Override
+    public FactorMeta describe() {
+        return FactorMeta.of("mask_match", "光罩匹配",
+                "所需光罩是否已装载于当前设备（匹配=1，需换罩=0）；可作软 Filter 打标或 Sort 键避免换罩",
+                FactorCategory.资源, ValueType.BOOLEAN, true, "FILTER", "SORT", "GROUP");
     }
 
     @Override

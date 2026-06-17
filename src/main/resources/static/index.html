@@ -3,23 +3,28 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>MyRTD 派工看板</title>
+  <title>MyRTD 实时派工系统</title>
   <!-- POC：Vue 3 经 CDN 引入；离线环境可将 vue.global.prod.js 下载到 /static 本地引用 -->
   <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
   <style>
     body { font-family: -apple-system, "PingFang SC", system-ui, sans-serif; margin: 0; background: #f5f6f8; color: #222; }
     header { background: #1f2937; color: #fff; padding: 14px 22px; }
     header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+    .tabs { display: flex; gap: 4px; background: #111827; padding: 0 22px; }
+    .tabs button { background: transparent; color: #9ca3af; border: 0; padding: 11px 18px; font-size: 14px; cursor: pointer; border-bottom: 3px solid transparent; }
+    .tabs button.active { color: #fff; border-bottom-color: #2563eb; }
     .wrap { padding: 20px 22px; }
-    .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; }
-    .bar input { padding: 7px 10px; border: 1px solid #cbd2dc; border-radius: 6px; font-size: 14px; }
-    .bar button { padding: 7px 16px; background: #2563eb; color: #fff; border: 0; border-radius: 6px; cursor: pointer; font-size: 14px; }
-    .bar button:disabled { opacity: .5; cursor: default; }
+    .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+    input, select { padding: 7px 10px; border: 1px solid #cbd2dc; border-radius: 6px; font-size: 14px; background:#fff; }
+    button.act { padding: 7px 16px; background: #2563eb; color: #fff; border: 0; border-radius: 6px; cursor: pointer; font-size: 14px; }
+    button.act.ghost { background:#fff; color:#2563eb; border:1px solid #2563eb; }
+    button.act.green { background:#16a34a; }
+    button.act:disabled { opacity: .5; cursor: default; }
     .meta { color: #555; font-size: 13px; margin-bottom: 12px; }
     .meta b { color: #111; }
     .rec { color: #16a34a; }
     table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-    th, td { text-align: left; padding: 9px 12px; font-size: 13px; border-bottom: 1px solid #eef0f3; }
+    th, td { text-align: left; padding: 9px 12px; font-size: 13px; border-bottom: 1px solid #eef0f3; vertical-align: top; }
     th { background: #f0f2f5; color: #444; font-weight: 600; }
     tr.top1 td { background: #ecfdf5; }
     tr.unmatched td .tag { background: #fef3c7; color: #92400e; }
@@ -32,86 +37,379 @@
     .pipe { margin-top: 16px; font-size: 12px; color: #555; }
     .pipe span { display: inline-block; background: #eef2ff; color: #3730a3; border-radius: 5px; padding: 3px 8px; margin-right: 6px; }
     .err { color: #b91c1c; font-size: 13px; }
+    .layout { display: grid; grid-template-columns: 260px 1fr; gap: 18px; }
+    .panel { background:#fff; border:1px solid #e5e7eb; border-radius:8px; padding:14px; }
+    .panel h3 { margin:0 0 10px; font-size:14px; }
+    .rule-item { padding:8px 10px; border:1px solid #e5e7eb; border-radius:6px; margin-bottom:8px; cursor:pointer; font-size:13px; }
+    .rule-item:hover { border-color:#2563eb; }
+    .rule-item.sel { border-color:#2563eb; background:#eff6ff; }
+    .rule-item .sub { color:#888; font-size:11px; margin-top:3px; }
+    .pill { display:inline-block; font-size:10px; padding:1px 6px; border-radius:8px; background:#e5e7eb; color:#374151; margin-left:4px; }
+    .pill.on { background:#dcfce7; color:#166534; }
+    .pill.off { background:#fee2e2; color:#991b1b; }
+    .step { border:1px solid #e5e7eb; border-radius:8px; padding:12px; margin-bottom:12px; background:#fcfcfd; }
+    .step-head { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+    .step-head .idx { background:#3730a3; color:#fff; border-radius:50%; width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; }
+    .step-head .op-desc { color:#888; font-size:12px; }
+    .step-head .spacer { flex:1; }
+    .iconbtn { border:1px solid #d1d5db; background:#fff; border-radius:5px; cursor:pointer; font-size:12px; padding:3px 8px; }
+    .field { margin:7px 0; }
+    .field > label { display:block; font-size:12px; color:#374151; margin-bottom:3px; font-weight:500; }
+    .field .hint { color:#9ca3af; font-size:11px; margin-left:6px; font-weight:400; }
+    .objbox { border-left:3px solid #e0e7ff; padding-left:10px; margin:4px 0; }
+    .listrow { display:flex; gap:8px; align-items:flex-start; margin-bottom:6px; }
+    .listrow .grow { flex:1; }
+    .msg-ok { color:#166534; background:#dcfce7; padding:8px 12px; border-radius:6px; font-size:13px; margin:10px 0; }
+    .msg-err { color:#991b1b; background:#fee2e2; padding:8px 12px; border-radius:6px; font-size:13px; margin:10px 0; }
+    .msg-err ul, .msg-warn ul { margin:6px 0 0; padding-left:18px; }
+    .msg-warn { color:#92400e; background:#fef3c7; padding:8px 12px; border-radius:6px; font-size:13px; margin:10px 0; }
+    .req { color:#dc2626; }
   </style>
 </head>
 <body>
 <div id="app">
-  <header><h1>MyRTD 实时派工看板 <span style="font-weight:400;opacity:.7;font-size:13px">／ List · Filter · Sort 可拔查 · 可配置</span></h1></header>
-  <div class="wrap">
+  <header><h1>MyRTD 实时派工系统 <span style="font-weight:400;opacity:.7;font-size:13px">／ 算子 × 因子 · 规则可配置 · 决策可拔查</span></h1></header>
+  <div class="tabs">
+    <button :class="{active: tab==='board'}" @click="tab='board'">派工看板</button>
+    <button :class="{active: tab==='rules'}" @click="tab='rules'; loadRules()">规则配置</button>
+  </div>
+
+  <!-- ============ 派工看板 ============ -->
+  <div class="wrap" v-show="tab==='board'">
     <div class="bar">
       <label>设备：</label>
       <input v-model="eqId" @keyup.enter="dispatch" placeholder="如 SCANNER-03"/>
-      <button :disabled="loading" @click="dispatch">{{ loading ? '派工中…' : '触发派工' }}</button>
+      <button class="act" :disabled="loading" @click="dispatch">{{ loading ? '派工中…' : '触发派工' }}</button>
     </div>
-
     <p v-if="error" class="err">⚠ {{ error }}</p>
-
     <div v-if="resp">
       <div class="meta">
         规则：<b>{{ resp.ruleId }}</b> ｜ 设备：<b>{{ resp.equipmentId }}</b> ｜
         推荐派工：<b class="rec">{{ resp.recommended || '无可行候选' }}</b> ｜
         决策号：{{ resp.trace.decisionId.slice(0,8) }}
       </div>
+      <trace-table :trace="resp.trace"></trace-table>
+    </div>
+  </div>
 
-      <table>
-        <thead>
-          <tr><th>#</th><th>Lot</th><th>标签</th><th>关键因子</th><th>追溯</th></tr>
-        </thead>
-        <tbody>
-          <template v-for="c in resp.trace.candidates" :key="c.lotId">
-            <tr :class="{ top1: c.rank === 1, unmatched: c.tags.includes('UNMATCHED') }">
-              <td>{{ c.rank }}</td>
-              <td>{{ c.lotId }}</td>
-              <td>
-                <span v-if="c.tags.length" class="tag">{{ c.tags.join(',') }}</span>
-                <span v-else class="tag none">—</span>
-              </td>
-              <td>{{ brief(c) }}</td>
-              <td><span class="drill" @click="toggle(c.lotId)">{{ open[c.lotId] ? '收起 ▲' : '展开 ▼' }}</span></td>
-            </tr>
-            <tr v-if="open[c.lotId]" class="factors">
-              <td></td>
-              <td colspan="4">
-                <ul><li v-for="(f,i) in c.factorExplains" :key="i">{{ f }}</li></ul>
-              </td>
-            </tr>
-          </template>
-        </tbody>
-      </table>
-
-      <div class="pipe">
-        管道执行轨迹：
-        <span v-for="s in resp.trace.steps" :key="s.op">{{ s.op }} ({{ s.inputCount }}→{{ s.outputCount }})</span>
+  <!-- ============ 规则配置 ============ -->
+  <div class="wrap" v-show="tab==='rules'">
+    <div v-if="catalogErr" class="msg-err">加载目录失败：{{ catalogErr }}</div>
+    <div class="layout" v-if="catalog">
+      <!-- 左：规则列表 -->
+      <div class="panel">
+        <h3>规则列表</h3>
+        <button class="act ghost" style="width:100%;margin-bottom:10px" @click="newRule">＋ 新建规则</button>
+        <div v-for="r in rules" :key="r.id" class="rule-item" :class="{sel: editing && editing.id===r.id}" @click="editRule(r.id)">
+          <div><b>{{ r.id }}</b>
+            <span class="pill" :class="r.enabled?'on':'off'">{{ r.enabled?'启用':'停用' }}</span>
+            <span class="pill">v{{ r.version }}</span>
+          </div>
+          <div class="sub">{{ r.scopeLevel }} / {{ r.scopeTarget || '—' }} ｜ {{ r.trigger }}</div>
+        </div>
+        <div v-if="!rules.length" style="color:#999;font-size:12px">暂无规则，点上方新建。</div>
       </div>
+
+      <!-- 右：编辑器 -->
+      <div class="panel" v-if="editing">
+        <h3>{{ editing.isNew ? '新建规则' : '编辑规则' }}</h3>
+        <div class="bar">
+          <div class="field"><label>规则 ID</label>
+            <input v-model="editing.id" :disabled="!editing.isNew" placeholder="留空自动生成"/></div>
+          <div class="field"><label>作用层级</label>
+            <select v-model="editing.scopeLevel">
+              <option>global</option><option>area</option><option>eq_group</option><option>eq</option>
+            </select></div>
+          <div class="field"><label>作用目标</label>
+            <input v-model="editing.scopeTarget" placeholder="如 PHOTO / SCANNER-03"/></div>
+          <div class="field"><label>触发</label>
+            <select v-model="editing.trigger">
+              <option>EQUIPMENT_IDLE</option><option>LOT_ARRIVAL</option><option>TIMER</option><option>MANUAL</option>
+            </select></div>
+          <div class="field"><label>启用</label>
+            <input type="checkbox" v-model="editing.enabled" style="margin-top:9px"/></div>
+        </div>
+
+        <h3 style="margin-top:14px">派工管道（按顺序执行）</h3>
+        <div v-for="(step,si) in editing.pipeline" :key="si" class="step">
+          <div class="step-head">
+            <span class="idx">{{ si+1 }}</span>
+            <select v-model="step.op" @change="onOpChange(step)">
+              <option v-for="o in catalog.operators" :key="o.op" :value="o.op">{{ o.op }} · {{ o.label }}</option>
+            </select>
+            <span class="op-desc">{{ opMeta(step.op) ? opMeta(step.op).description : '' }}</span>
+            <span class="spacer"></span>
+            <button class="iconbtn" @click="moveStep(si,-1)" :disabled="si===0">↑</button>
+            <button class="iconbtn" @click="moveStep(si,1)" :disabled="si===editing.pipeline.length-1">↓</button>
+            <button class="iconbtn" @click="removeStep(si)">✕ 删除</button>
+          </div>
+          <div v-if="opMeta(step.op)">
+            <param-field v-for="p in opMeta(step.op).params" :key="p.name"
+              :spec="p" :parent="step.config" :pkey="p.name"></param-field>
+            <div v-if="!opMeta(step.op).params.length" style="color:#9ca3af;font-size:12px">该算子无参数</div>
+          </div>
+        </div>
+        <button class="act ghost" @click="addStep">＋ 添加步骤</button>
+
+        <div style="margin-top:16px" class="bar">
+          <button class="act ghost" @click="doValidate">校验</button>
+          <input v-model="previewEq" style="width:140px" placeholder="试跑设备号"/>
+          <button class="act ghost" @click="doPreview">试跑预览</button>
+          <button class="act green" @click="doSave">保存（即生效）</button>
+        </div>
+
+        <div v-if="validation && validation.errors.length" class="msg-err">
+          ✕ 校验未通过：<ul><li v-for="(e,i) in validation.errors" :key="i">{{ e }}</li></ul>
+        </div>
+        <div v-if="validation && validation.valid && validation.warnings.length" class="msg-warn">
+          ⚠ 提示（不阻断）：<ul><li v-for="(w,i) in validation.warnings" :key="i">{{ w }}</li></ul>
+        </div>
+        <div v-if="validation && validation.valid && !validation.warnings.length && lastAction==='validate'" class="msg-ok">✓ 校验通过</div>
+        <div v-if="saveMsg" class="msg-ok">{{ saveMsg }}</div>
+
+        <div v-if="preview && preview.ok" style="margin-top:14px">
+          <div class="meta">试跑推荐：<b class="rec">{{ preview.recommended || '无可行候选' }}</b>（未落库、未改任何规则）</div>
+          <trace-table :trace="preview.trace"></trace-table>
+        </div>
+      </div>
+      <div class="panel" v-else style="color:#999">← 选择左侧规则编辑，或点"新建规则"。</div>
     </div>
   </div>
 </div>
 
 <script>
 const { createApp } = Vue;
-createApp({
-  data() {
-    return { eqId: 'SCANNER-03', resp: null, loading: false, error: '', open: {} };
+
+// 递归参数渲染：依据 /api/catalog 的 ParamSpec 动态生成表单控件
+const ParamField = {
+  name: 'param-field',
+  props: ['spec', 'parent', 'pkey'],
+  inject: ['factors'],
+  created() {
+    // 容器型字段确保初始化，便于双向绑定
+    if (this.spec.type === 'LIST' && !Array.isArray(this.parent[this.pkey])) this.parent[this.pkey] = [];
+    if (this.spec.type === 'OBJECT' && (typeof this.parent[this.pkey] !== 'object' || this.parent[this.pkey] === null || Array.isArray(this.parent[this.pkey]))) this.parent[this.pkey] = {};
+  },
+  computed: {
+    val: {
+      get() { return this.parent[this.pkey]; },
+      set(v) {
+        if (this.spec.type === 'NUMBER') v = (v === '' || v === null) ? null : Number(v);
+        this.parent[this.pkey] = v;
+      }
+    },
+    label() { return this.spec.label || this.spec.name; }
   },
   methods: {
+    addItem() {
+      this.val.push(this.defaultFor(this.spec.itemSpec));
+    },
+    removeItem(i) { this.val.splice(i, 1); },
+    defaultFor(spec) {
+      if (!spec) return '';
+      if (spec.type === 'OBJECT') {
+        const o = {};
+        (spec.fields || []).forEach(f => {
+          if (f.type === 'OBJECT' || f.type === 'LIST') o[f.name] = this.defaultFor(f);
+          else if (f.defaultValue !== null && f.defaultValue !== undefined) o[f.name] = f.defaultValue;
+        });
+        return o;
+      }
+      if (spec.type === 'LIST') return [];
+      if (spec.type === 'BOOLEAN') return spec.defaultValue ?? false;
+      return spec.defaultValue ?? '';
+    }
+  },
+  template: `
+    <div class="field">
+      <template v-if="spec.type==='LIST'">
+        <label>{{ label }} <span class="req" v-if="spec.required">*</span><span class="hint">{{ spec.description }}</span></label>
+        <div v-for="(it,i) in val" :key="i" class="listrow">
+          <div class="grow">
+            <param-field v-if="spec.itemSpec && (spec.itemSpec.type==='OBJECT'||spec.itemSpec.type==='LIST')"
+              :spec="{...spec.itemSpec, label:'#'+(i+1)}" :parent="val" :pkey="i"></param-field>
+            <param-field v-else :spec="{...spec.itemSpec, label:''}" :parent="val" :pkey="i"></param-field>
+          </div>
+          <button class="iconbtn" @click="removeItem(i)">✕</button>
+        </div>
+        <button class="iconbtn" @click="addItem">＋ 添加</button>
+      </template>
+
+      <template v-else-if="spec.type==='OBJECT'">
+        <label>{{ label }} <span class="req" v-if="spec.required">*</span><span class="hint">{{ spec.description }}</span></label>
+        <div class="objbox">
+          <param-field v-for="f in spec.fields" :key="f.name" :spec="f" :parent="val" :pkey="f.name"></param-field>
+        </div>
+      </template>
+
+      <template v-else>
+        <label v-if="label">{{ label }} <span class="req" v-if="spec.required">*</span><span class="hint">{{ spec.description }}</span></label>
+        <select v-if="spec.type==='ENUM'" v-model="val">
+          <option value="">（默认）</option>
+          <option v-for="e in spec.enumValues" :key="e" :value="e">{{ e }}</option>
+        </select>
+        <select v-else-if="spec.type==='FACTOR_REF'" v-model="val">
+          <option value="">（选择因子）</option>
+          <option v-for="f in factors" :key="f.key" :value="f.key">{{ f.key }} · {{ f.label }}</option>
+        </select>
+        <input v-else-if="spec.type==='BOOLEAN'" type="checkbox" v-model="val"/>
+        <input v-else-if="spec.type==='NUMBER'" type="number" v-model="val" :placeholder="spec.defaultValue"/>
+        <input v-else type="text" v-model="val" :placeholder="spec.defaultValue"/>
+      </template>
+    </div>
+  `
+};
+
+// 决策追溯表（看板与试跑预览共用）
+const TraceTable = {
+  name: 'trace-table',
+  props: ['trace'],
+  data() { return { open: {} }; },
+  methods: {
+    toggle(id) { this.open[id] = !this.open[id]; },
+    brief(c) {
+      return c.factorExplains.filter(f => f.startsWith('q_time_urgency') || f.startsWith('mask_match')).join(' ｜ ');
+    }
+  },
+  template: `
+    <div>
+      <table>
+        <thead><tr><th>#</th><th>Lot</th><th>标签</th><th>关键因子</th><th>追溯</th></tr></thead>
+        <tbody>
+          <template v-for="c in trace.candidates" :key="c.lotId">
+            <tr :class="{ top1: c.rank===1, unmatched: c.tags.includes('UNMATCHED') }">
+              <td>{{ c.rank }}</td><td>{{ c.lotId }}</td>
+              <td><span v-if="c.tags.length" class="tag">{{ c.tags.join(',') }}</span><span v-else class="tag none">—</span></td>
+              <td>{{ brief(c) }}</td>
+              <td><span class="drill" @click="toggle(c.lotId)">{{ open[c.lotId] ? '收起 ▲' : '展开 ▼' }}</span></td>
+            </tr>
+            <tr v-if="open[c.lotId]" class="factors"><td></td><td colspan="4">
+              <ul><li v-for="(f,i) in c.factorExplains" :key="i">{{ f }}</li></ul>
+            </td></tr>
+          </template>
+        </tbody>
+      </table>
+      <div class="pipe">管道执行轨迹：
+        <span v-for="(s,i) in trace.steps" :key="i">{{ s.op }} ({{ s.inputCount }}→{{ s.outputCount }})</span>
+      </div>
+    </div>
+  `
+};
+
+createApp({
+  components: { ParamField, TraceTable },
+  provide() { return { factors: Vue.computed(() => this.catalog ? this.catalog.factors : []) }; },
+  data() {
+    return {
+      tab: 'board',
+      // 看板
+      eqId: 'SCANNER-03', resp: null, loading: false, error: '',
+      // 配置
+      catalog: null, catalogErr: '', rules: [],
+      editing: null, validation: null, preview: null, saveMsg: '',
+      previewEq: 'SCANNER-03', lastAction: ''
+    };
+  },
+  async mounted() { await this.loadCatalog(); },
+  methods: {
+    // ---- 看板 ----
     async dispatch() {
-      this.loading = true; this.error = ''; this.resp = null; this.open = {};
+      this.loading = true; this.error = ''; this.resp = null;
       try {
         const r = await fetch('/api/dispatch/' + encodeURIComponent(this.eqId.trim()));
         if (!r.ok) throw new Error('HTTP ' + r.status);
         this.resp = await r.json();
-      } catch (e) {
-        this.error = '派工失败：' + e.message;
-      } finally {
-        this.loading = false;
-      }
+      } catch (e) { this.error = '派工失败：' + e.message; }
+      finally { this.loading = false; }
     },
-    toggle(lotId) { this.open[lotId] = !this.open[lotId]; },
-    brief(c) {
-      // 取 q_time_urgency 与 mask_match 作为列表速览
-      return c.factorExplains
-        .filter(f => f.startsWith('q_time_urgency') || f.startsWith('mask_match'))
-        .join(' ｜ ');
+    // ---- 目录 / 规则 ----
+    async loadCatalog() {
+      try {
+        const r = await fetch('/api/catalog');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        this.catalog = await r.json();
+      } catch (e) { this.catalogErr = e.message; }
+    },
+    async loadRules() {
+      try { this.rules = await (await fetch('/api/rules')).json(); } catch (e) { this.catalogErr = e.message; }
+    },
+    opMeta(op) { return this.catalog ? this.catalog.operators.find(o => o.op === op) : null; },
+    resetMsgs() { this.validation = null; this.preview = null; this.saveMsg = ''; this.lastAction = ''; },
+    parsePipeline(json) {
+      // 把 pipeline_json 还原为编辑器结构 [{op, config:{...}}]
+      try {
+        return JSON.parse(json).map(node => {
+          const { op, ...config } = node; return { op, config };
+        });
+      } catch (e) { return []; }
+    },
+    newRule() {
+      this.resetMsgs();
+      this.editing = { isNew: true, id: '', scopeLevel: 'area', scopeTarget: '', trigger: 'EQUIPMENT_IDLE', enabled: true,
+        pipeline: [ { op: 'LIST', config: {} } ] };
+    },
+    async editRule(id) {
+      this.resetMsgs();
+      const dto = await (await fetch('/api/rules/' + encodeURIComponent(id))).json();
+      this.editing = { isNew: false, id: dto.id, scopeLevel: dto.scopeLevel, scopeTarget: dto.scopeTarget,
+        trigger: dto.trigger, enabled: dto.enabled, pipeline: this.parsePipeline(dto.pipelineJson) };
+    },
+    onOpChange(step) { step.config = {}; },     // 切换算子后清空旧参数
+    addStep() { this.editing.pipeline.push({ op: 'LIST', config: {} }); },
+    removeStep(i) { this.editing.pipeline.splice(i, 1); },
+    moveStep(i, d) {
+      const p = this.editing.pipeline; const j = i + d;
+      if (j < 0 || j >= p.length) return;
+      [p[i], p[j]] = [p[j], p[i]];
+    },
+    // 清理空值，产出干净 pipeline JSON
+    clean(v) {
+      if (Array.isArray(v)) return v.map(x => this.clean(x)).filter(x => x !== undefined);
+      if (v && typeof v === 'object') {
+        const o = {};
+        for (const k in v) { const c = this.clean(v[k]); if (c !== undefined) o[k] = c; }
+        return o;
+      }
+      if (v === '' || v === null) return undefined;
+      return v;
+    },
+    pipelineJson() {
+      const arr = this.editing.pipeline.map(s => {
+        const cfg = this.clean(s.config) || {};
+        return { op: s.op, ...cfg };
+      });
+      return JSON.stringify(arr);
+    },
+    dto() {
+      return { id: this.editing.id, scopeLevel: this.editing.scopeLevel, scopeTarget: this.editing.scopeTarget,
+        trigger: this.editing.trigger, enabled: this.editing.enabled, pipelineJson: this.pipelineJson() };
+    },
+    async doValidate() {
+      this.resetMsgs(); this.lastAction = 'validate';
+      this.validation = await (await fetch('/api/rules/validate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pipelineJson: this.pipelineJson() })
+      })).json();
+    },
+    async doPreview() {
+      this.resetMsgs(); this.lastAction = 'preview';
+      const res = await (await fetch('/api/rules/preview', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ equipmentId: this.previewEq.trim(), pipelineJson: this.pipelineJson() })
+      })).json();
+      this.validation = res.validation; this.preview = res;
+    },
+    async doSave() {
+      this.resetMsgs(); this.lastAction = 'save';
+      const res = await (await fetch('/api/rules', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.dto())
+      })).json();
+      this.validation = res.validation;
+      if (res.ok) {
+        this.saveMsg = '✓ 已保存：' + res.id + '（版本 v' + res.version + '，已即时生效）';
+        this.editing.id = res.id; this.editing.isNew = false;
+        await this.loadRules();
+      }
     }
   }
 }).mount('#app');

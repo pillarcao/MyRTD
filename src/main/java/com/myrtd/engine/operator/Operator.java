@@ -26,4 +26,12 @@ public interface Operator {
      * @return 变换后的候选集
      */
     List<Candidate> apply(List<Candidate> in, Map<String, Object> config, DispatchContext ctx);
+
+    /**
+     * 自描述元数据，公布本算子接受的参数规格，供配置 UI 动态生成表单、供校验器核对。
+     * 默认仅给出 op 标识与空参数表，各算子覆盖填充真实参数 schema。
+     */
+    default OperatorMeta describe() {
+        return new OperatorMeta(op(), op(), op(), List.of());
+    }
 }

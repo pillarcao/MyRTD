@@ -5,6 +5,7 @@ import com.myrtd.engine.factor.FactorRegistry;
 import com.myrtd.engine.operator.OperatorRegistry;
 import com.myrtd.engine.rule.RuleInterpreter;
 import com.myrtd.engine.rule.RuleParser;
+import com.myrtd.engine.rule.RuleValidator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -30,5 +31,10 @@ public class EngineConfig {
     @Bean
     public RuleParser ruleParser() {
         return new RuleParser();
+    }
+
+    @Bean
+    public RuleValidator ruleValidator(OperatorRegistry operators, FactorRegistry factors) {
+        return new RuleValidator(operators, factors);
     }
 }

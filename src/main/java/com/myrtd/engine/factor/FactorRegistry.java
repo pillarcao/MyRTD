@@ -1,5 +1,7 @@
 package com.myrtd.engine.factor;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -27,5 +29,10 @@ public class FactorRegistry {
 
     public boolean has(String key) {
         return factors.containsKey(key);
+    }
+
+    /** 全部已注册因子（供目录组装/枚举）。 */
+    public Collection<Factor> all() {
+        return List.copyOf(factors.values());
     }
 }
