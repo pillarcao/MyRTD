@@ -10,8 +10,17 @@ import java.util.Map;
  */
 public interface StateView {
 
-    /** 取某工序区在指定 WIP 状态下的候选 lot（LIST 算子用）。返回每个 lot 的原始属性。 */
+    /** 取某工序区在指定 WIP 状态下的候选 lot（LIST 算子默认路径）。返回每个 lot 的原始属性。 */
     List<Map<String, Object>> wipInArea(String area, List<String> wipStates);
+
+    /**
+     * 动态取候选（LIST 算子动态 SQL 用）：结构化条件构建 或 原生 SELECT。
+     * 实现须保证安全（列/源白名单、SELECT-only、参数化绑定）。
+     *
+     * @param query 取数描述（结构化或原生，见 {@link StateQuery}）
+     * @param area  当前决策工序区，供结构化模式兜底加 area 条件、原生模式绑定 {@code :area}
+     */
+    List<Map<String, Object>> query(StateQuery query, String area);
 
     /** 某设备的属性快照（状态、已装载光罩、qual recipe 等）。 */
     Map<String, Object> equipment(String equipmentId);

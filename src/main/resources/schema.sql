@@ -30,6 +30,8 @@ CREATE TABLE IF NOT EXISTS lot (
     hot_lot           BOOLEAN      NOT NULL DEFAULT FALSE,
     kitted            BOOLEAN      NOT NULL DEFAULT TRUE,
     fifo_time         TIMESTAMP,                        -- 进站时间(FIFO 兜底键)
+    lot_type          VARCHAR(32),                      -- 批次用途: PRODUCTION/ENGINEERING/QUAL/MONITOR
+    lot_cat           VARCHAR(32),                      -- 批次类别(产品族): LOGIC/MEMORY/ANALOG/RF
     data_quality      VARCHAR(16)  NOT NULL DEFAULT 'OK', -- OK/STALE/SUSPECT (见 architecture §3.1.1)
     updated_at        TIMESTAMP    NOT NULL
 );

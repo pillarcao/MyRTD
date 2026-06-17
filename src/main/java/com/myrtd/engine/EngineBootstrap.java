@@ -5,6 +5,8 @@ import com.myrtd.engine.factor.factors.BottleneckStarvingFactor;
 import com.myrtd.engine.factor.factors.CriticalRatioFactor;
 import com.myrtd.engine.factor.factors.FifoTimeFactor;
 import com.myrtd.engine.factor.factors.HotLotFactor;
+import com.myrtd.engine.factor.factors.LotCatFactor;
+import com.myrtd.engine.factor.factors.LotTypeFactor;
 import com.myrtd.engine.factor.factors.MaskMatchFactor;
 import com.myrtd.engine.factor.factors.QTimeUrgencyFactor;
 import com.myrtd.engine.factor.factors.SetupCostFactor;
@@ -49,6 +51,8 @@ public final class EngineBootstrap {
         reg.register(new SetupCostFactor());        // 换型: 换罩成本
         reg.register(new HotLotFactor());           // 优先级: 急单
         reg.register(new FifoTimeFactor());         // 公平: FIFO 等待
+        reg.register(new LotTypeFactor());          // 用途: 量产/工程/质量/监控
+        reg.register(new LotCatFactor());           // 类别: 产品族
         // 瓶颈/WIP 因子需配置目标区与水位，按工序区实例化（此处用光刻示例值）
         reg.register(new BottleneckStarvingFactor("PHOTO", 10));
         reg.register(new WipCapPressureFactor("PHOTO", 50));

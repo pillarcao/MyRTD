@@ -85,9 +85,15 @@ public class RuleAdminService {
                 parser.parsePipeline(pipelineJson));
         DispatchContext ctx = new DispatchContext(
                 equipmentId, area, System.currentTimeMillis(), factors, stateView);
-        Decision d = interpreter.evaluate(rule, ctx, "preview-" + UUID.randomUUID());
-        String recommended = d.recommended().map(c -> c.lotId()).orElse(null);
-        return new PreviewResult(true, v, recommended, d.trace());
+        try {
+            Decision d = interpreter.evaluate(rule, ctx, "preview-" + UUID.randomUUID());
+            String recommended = d.recommended().map(c -> c.lotId()).orElse(null);
+            return new PreviewResult(true, v, recommended, d.trace());
+        } catch (RuntimeException e) {
+            // 执行期错误（如原生 SQL 非法/越权）转为可读错误，避免 500
+            return new PreviewResult(false,
+                    RuleValidation.of(List.of("执行失败: " + e.getMessage()), v.warnings()), null, null);
+        }
     }
 
     /** 保存（先校验，错误则拒绝保存）。返回保存结果（含新版本号或错误）。 */

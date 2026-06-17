@@ -14,12 +14,12 @@ INSERT INTO reticle (reticle_id, status, location, updated_at) VALUES
   ('MASK-C01', 'AVAILABLE', 'STOCKER-1', CURRENT_TIMESTAMP);
 
 -- 候选 lot：含匹配/需换罩、不同 Q-time 紧急度、急单
-INSERT INTO lot (lot_id, area, step, recipe, required_reticle, wip_state, q_time_remaining, q_time_window, cr, hot_lot, kitted, fifo_time, data_quality, updated_at) VALUES
-  ('LOT0231', 'PHOTO', 'LITHO-M1', 'RCP-LITHO-A', 'MASK-A12', 'WAITING',  42, 240, 0.85, FALSE, TRUE, TIMESTAMP '2026-06-13 08:10:00', 'OK', CURRENT_TIMESTAMP),
-  ('LOT0188', 'PHOTO', 'LITHO-M1', 'RCP-LITHO-A', 'MASK-A12', 'WAITING',  88, 240, 0.91, FALSE, TRUE, TIMESTAMP '2026-06-13 08:05:00', 'OK', CURRENT_TIMESTAMP),
-  ('LOT0299', 'PHOTO', 'LITHO-M1', 'RCP-LITHO-A', 'MASK-A12', 'WAITING', 120, 240, 1.10, FALSE, TRUE, TIMESTAMP '2026-06-13 08:20:00', 'OK', CURRENT_TIMESTAMP),
-  ('LOT0305', 'PHOTO', 'LITHO-M2', 'RCP-LITHO-B', 'MASK-B07', 'WAITING',  15, 240, 0.60, TRUE,  TRUE, TIMESTAMP '2026-06-13 08:25:00', 'OK', CURRENT_TIMESTAMP),
-  ('LOT0210', 'PHOTO', 'LITHO-M2', 'RCP-LITHO-B', 'MASK-C01', 'WAITING', 200, 240, 1.30, FALSE, TRUE, TIMESTAMP '2026-06-13 07:50:00', 'OK', CURRENT_TIMESTAMP);
+INSERT INTO lot (lot_id, area, step, recipe, required_reticle, wip_state, q_time_remaining, q_time_window, cr, hot_lot, kitted, fifo_time, lot_type, lot_cat, data_quality, updated_at) VALUES
+  ('LOT0231', 'PHOTO', 'LITHO-M1', 'RCP-LITHO-A', 'MASK-A12', 'WAITING',  42, 240, 0.85, FALSE, TRUE, TIMESTAMP '2026-06-13 08:10:00', 'PRODUCTION',  'LOGIC',  'OK', CURRENT_TIMESTAMP),
+  ('LOT0188', 'PHOTO', 'LITHO-M1', 'RCP-LITHO-A', 'MASK-A12', 'WAITING',  88, 240, 0.91, FALSE, TRUE, TIMESTAMP '2026-06-13 08:05:00', 'PRODUCTION',  'MEMORY', 'OK', CURRENT_TIMESTAMP),
+  ('LOT0299', 'PHOTO', 'LITHO-M1', 'RCP-LITHO-A', 'MASK-A12', 'WAITING', 120, 240, 1.10, FALSE, TRUE, TIMESTAMP '2026-06-13 08:20:00', 'ENGINEERING', 'LOGIC',  'OK', CURRENT_TIMESTAMP),
+  ('LOT0305', 'PHOTO', 'LITHO-M2', 'RCP-LITHO-B', 'MASK-B07', 'WAITING',  15, 240, 0.60, TRUE,  TRUE, TIMESTAMP '2026-06-13 08:25:00', 'PRODUCTION',  'LOGIC',  'OK', CURRENT_TIMESTAMP),
+  ('LOT0210', 'PHOTO', 'LITHO-M2', 'RCP-LITHO-B', 'MASK-C01', 'WAITING', 200, 240, 1.30, FALSE, TRUE, TIMESTAMP '2026-06-13 07:50:00', 'QUAL',        'ANALOG', 'OK', CURRENT_TIMESTAMP);
 
 -- 光刻默认派工规则 (pipeline 以 JSON 存储)
 INSERT INTO rtd_rule (id, scope_level, scope_target, trigger_type, pipeline_json, version, enabled, updated_at) VALUES
