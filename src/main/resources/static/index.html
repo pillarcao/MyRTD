@@ -64,6 +64,27 @@
     .msg-err ul, .msg-warn ul { margin:6px 0 0; padding-left:18px; }
     .msg-warn { color:#92400e; background:#fef3c7; padding:8px 12px; border-radius:6px; font-size:13px; margin:10px 0; }
     .req { color:#dc2626; }
+    /* 流程画布 */
+    .canvas-tools { display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+    .canvas-tools .hintc { color:#9ca3af; font-size:12px; }
+    .canvas { position:relative; height:300px; border:1px dashed #cbd5e1; border-radius:8px; background:
+      linear-gradient(#f8fafc 1px,transparent 1px) 0 0/100% 24px,
+      linear-gradient(90deg,#f8fafc 1px,transparent 1px) 0 0/24px 100%, #fff; overflow:auto; user-select:none; }
+    .fnode { position:absolute; width:150px; min-height:56px; background:#fff; border:1px solid #c7d2fe; border-radius:8px;
+      box-shadow:0 1px 3px rgba(0,0,0,.08); font-size:12px; z-index:2; }
+    .fnode.sel { border-color:#2563eb; box-shadow:0 0 0 2px #bfdbfe; }
+    .fnode .fhdr { display:flex; align-items:center; gap:6px; padding:5px 8px; background:#eef2ff; color:#3730a3;
+      border-radius:7px 7px 0 0; cursor:move; font-weight:600; }
+    .fnode .fhdr .x { margin-left:auto; cursor:pointer; color:#9aa3af; }
+    .fnode .fbody { padding:5px 8px; color:#555; }
+    .fnode .flow { color:#16a34a; font-weight:600; }
+    .port { position:absolute; width:12px; height:12px; border-radius:50%; background:#fff; border:2px solid #6366f1; top:22px; z-index:3; }
+    .port.in { left:-7px; }
+    .port.out { right:-7px; cursor:crosshair; }
+    .port.out:hover { background:#6366f1; }
+    .fedge { stroke:#94a3b8; stroke-width:2; fill:none; }
+    .fedge-tmp { stroke:#2563eb; stroke-width:2; fill:none; stroke-dasharray:4 3; }
+    .fedge-lbl { fill:#16a34a; font-size:11px; font-weight:600; }
   </style>
 </head>
 <body>
@@ -131,26 +152,50 @@
             <input type="checkbox" v-model="editing.enabled" style="margin-top:9px"/></div>
         </div>
 
-        <h3 style="margin-top:14px">派工管道（按顺序执行）</h3>
-        <div v-for="(step,si) in editing.pipeline" :key="si" class="step">
-          <div class="step-head">
-            <span class="idx">{{ si+1 }}</span>
-            <select v-model="step.op" @change="onOpChange(step)">
-              <option v-for="o in catalog.operators" :key="o.op" :value="o.op">{{ o.op }} · {{ o.label }}</option>
-            </select>
-            <span class="op-desc">{{ opMeta(step.op) ? opMeta(step.op).description : '' }}</span>
-            <span class="spacer"></span>
-            <button class="iconbtn" @click="moveStep(si,-1)" :disabled="si===0">↑</button>
-            <button class="iconbtn" @click="moveStep(si,1)" :disabled="si===editing.pipeline.length-1">↓</button>
-            <button class="iconbtn" @click="removeStep(si)">✕ 删除</button>
-          </div>
-          <div v-if="opMeta(step.op)">
-            <param-field v-for="p in opMeta(step.op).params" :key="p.name"
-              :spec="p" :parent="step.config" :pkey="p.name"></param-field>
-            <div v-if="!opMeta(step.op).params.length" style="color:#9ca3af;font-size:12px">该算子无参数</div>
+        <h3 style="margin-top:14px">派工管道（拖拽节点排布，连线 = 执行顺序）</h3>
+        <div class="canvas-tools">
+          <label>添加算子：</label>
+          <select v-model="addOp">
+            <option v-for="o in catalog.operators" :key="o.op" :value="o.op">{{ o.op }} · {{ o.label }}</option>
+          </select>
+          <button class="iconbtn" @click="addNode(addOp)">＋ 添加到画布</button>
+          <button class="iconbtn" @click="autoLayout">自动排布</button>
+          <span class="hintc">拖节点头部移动 · 从右侧圆点拖到另一节点左侧圆点连线 · 点节点编辑参数</span>
+        </div>
+        <div class="canvas" ref="canvas" @mousemove="onCanvasMove" @mouseup="onCanvasUp" @mouseleave="onCanvasUp">
+          <svg style="position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none">
+            <path v-for="(e,i) in editing.edges" :key="'e'+i" class="fedge" :d="edgePath(e)"></path>
+            <text v-for="(e,i) in editing.edges" :key="'t'+i" class="fedge-lbl"
+                  :x="edgeMid(e).x" :y="edgeMid(e).y">{{ edgeFlow(e) }}</text>
+            <path v-if="conn" class="fedge-tmp" :d="tmpPath()"></path>
+          </svg>
+          <div v-for="n in editing.nodes" :key="n.id" class="fnode" :class="{sel: selectedNodeId===n.id}"
+               :style="{ left: n.x+'px', top: n.y+'px' }" @mousedown="selectNode(n.id)">
+            <div class="fhdr" @mousedown.stop="startDrag($event,n)">
+              {{ n.op }}
+              <span class="x" @click.stop="deleteNode(n.id)" title="删除">✕</span>
+            </div>
+            <div class="fbody">
+              {{ opMeta(n.op) ? opMeta(n.op).label : n.op }}
+              <div v-if="nodeFlow(n)" class="flow">{{ nodeFlow(n) }}</div>
+            </div>
+            <div class="port in" @mouseup.stop="completeConnect(n)"></div>
+            <div class="port out" @mousedown.stop="startConnect($event,n)"></div>
           </div>
         </div>
-        <button class="act ghost" @click="addStep">＋ 添加步骤</button>
+
+        <div v-if="selectedNode" class="step" style="margin-top:12px">
+          <div class="step-head">
+            <span class="idx">{{ selectedNode.op }}</span>
+            <span class="op-desc">{{ opMeta(selectedNode.op) ? opMeta(selectedNode.op).description : '' }}</span>
+          </div>
+          <div v-if="opMeta(selectedNode.op)">
+            <param-field v-for="p in opMeta(selectedNode.op).params" :key="p.name"
+              :spec="p" :parent="selectedNode.config" :pkey="p.name"></param-field>
+            <div v-if="!opMeta(selectedNode.op).params.length" style="color:#9ca3af;font-size:12px">该算子无参数</div>
+          </div>
+        </div>
+        <div v-else style="color:#9ca3af;font-size:12px;margin-top:8px">点击画布中的节点以编辑其参数</div>
 
         <div style="margin-top:16px" class="bar">
           <button class="act ghost" @click="doValidate">校验</button>
@@ -377,6 +422,9 @@ createApp({
       catalog: null, catalogErr: '', rules: [],
       editing: null, validation: null, preview: null, saveMsg: '',
       previewEq: 'SCANNER-03', lastAction: '',
+      // 流程画布
+      addOp: 'FILTER', selectedNodeId: null, nodeSeq: 0,
+      drag: null, conn: null, flowSteps: null,
       // MES 接入
       mesProducts: [], mesProduct: '', mesEq: 'WV-CMP-01', mesRule: null, mesResp: null, mesError: ''
     };
@@ -405,35 +453,103 @@ createApp({
       try { this.rules = await (await fetch('/api/rules')).json(); } catch (e) { this.catalogErr = e.message; }
     },
     opMeta(op) { return this.catalog ? this.catalog.operators.find(o => o.op === op) : null; },
-    resetMsgs() { this.validation = null; this.preview = null; this.saveMsg = ''; this.lastAction = ''; },
-    parsePipeline(json) {
-      // 把 pipeline_json 还原为编辑器结构 [{op, config:{...}}]
-      try {
-        return JSON.parse(json).map(node => {
-          const { op, ...config } = node; return { op, config };
-        });
-      } catch (e) { return []; }
+    resetMsgs() { this.validation = null; this.preview = null; this.saveMsg = ''; this.lastAction = ''; this.flowSteps = null; },
+    // 把线性 pipeline_json 还原为画布的 nodes + 顺序 edges
+    buildGraph(json) {
+      let steps = [];
+      try { steps = JSON.parse(json).map(node => { const { op, ...config } = node; return { op, config }; }); }
+      catch (e) { steps = []; }
+      const nodes = steps.map((s, i) => ({ id: 'n' + (++this.nodeSeq), op: s.op, config: s.config,
+        x: 20 + i * 165, y: 30 + (i % 2) * 96 }));
+      const edges = [];
+      for (let i = 0; i + 1 < nodes.length; i++) edges.push({ from: nodes[i].id, to: nodes[i + 1].id });
+      return { nodes, edges };
     },
     newRule() {
-      this.resetMsgs();
+      this.resetMsgs(); this.selectedNodeId = null; this.flowSteps = null;
+      const g = this.buildGraph('[{"op":"LIST"}]');
       this.editing = { isNew: true, id: '', scopeLevel: 'area', scopeTarget: '', trigger: 'EQUIPMENT_IDLE', enabled: true,
-        pipeline: [ { op: 'LIST', config: {} } ] };
+        nodes: g.nodes, edges: g.edges };
+      this.selectedNodeId = g.nodes[0].id;
     },
     async editRule(id) {
-      this.resetMsgs();
+      this.resetMsgs(); this.selectedNodeId = null; this.flowSteps = null;
       const dto = await (await fetch('/api/rules/' + encodeURIComponent(id))).json();
+      const g = this.buildGraph(dto.pipelineJson);
       this.editing = { isNew: false, id: dto.id, scopeLevel: dto.scopeLevel, scopeTarget: dto.scopeTarget,
-        trigger: dto.trigger, enabled: dto.enabled, pipeline: this.parsePipeline(dto.pipelineJson) };
+        trigger: dto.trigger, enabled: dto.enabled, nodes: g.nodes, edges: g.edges };
     },
-    onOpChange(step) { step.config = {}; },     // 切换算子后清空旧参数
-    addStep() { this.editing.pipeline.push({ op: 'LIST', config: {} }); },
-    removeStep(i) { this.editing.pipeline.splice(i, 1); },
-    moveStep(i, d) {
-      const p = this.editing.pipeline; const j = i + d;
-      if (j < 0 || j >= p.length) return;
-      [p[i], p[j]] = [p[j], p[i]];
+    // ---- 画布节点/连线 ----
+    node(id) { return this.editing.nodes.find(n => n.id === id); },
+    selectNode(id) { this.selectedNodeId = id; },
+    addNode(op) {
+      const id = 'n' + (++this.nodeSeq);
+      const last = this.orderedNodes().slice(-1)[0];
+      const x = last ? Math.min(last.x + 165, 800) : 20, y = last ? last.y : 30;
+      this.editing.nodes.push({ id, op, config: {}, x, y });
+      if (last) this.editing.edges.push({ from: last.id, to: id });  // 追加到链尾
+      this.selectedNodeId = id;
     },
-    // 清理空值，产出干净 pipeline JSON
+    deleteNode(id) {
+      this.editing.nodes = this.editing.nodes.filter(n => n.id !== id);
+      this.editing.edges = this.editing.edges.filter(e => e.from !== id && e.to !== id);
+      if (this.selectedNodeId === id) this.selectedNodeId = null;
+    },
+    autoLayout() {
+      const ord = this.orderedNodes();
+      ord.forEach((n, i) => { n.x = 20 + i * 165; n.y = 30 + (i % 2) * 96; });
+    },
+    startDrag(e, n) {
+      const r = this.$refs.canvas.getBoundingClientRect();
+      this.drag = { id: n.id, ox: e.clientX - r.left - n.x + this.$refs.canvas.scrollLeft,
+                                oy: e.clientY - r.top - n.y + this.$refs.canvas.scrollTop };
+    },
+    startConnect(e, n) { this.conn = { from: n.id, x: 0, y: 0 }; this.onCanvasMove(e); },
+    completeConnect(n) {
+      if (this.conn && this.conn.from !== n.id) {
+        this.editing.edges = this.editing.edges.filter(e => e.from !== this.conn.from && e.to !== n.id);
+        this.editing.edges.push({ from: this.conn.from, to: n.id });  // 单入单出，保持线性链
+      }
+      this.conn = null;
+    },
+    onCanvasMove(e) {
+      const r = this.$refs.canvas.getBoundingClientRect();
+      const mx = e.clientX - r.left + this.$refs.canvas.scrollLeft, my = e.clientY - r.top + this.$refs.canvas.scrollTop;
+      if (this.drag) { const n = this.node(this.drag.id); if (n) { n.x = Math.max(0, mx - this.drag.ox); n.y = Math.max(0, my - this.drag.oy); } }
+      if (this.conn) { this.conn.x = mx; this.conn.y = my; }
+    },
+    onCanvasUp() { this.drag = null; this.conn = null; },
+    // 节点几何 / 连线路径
+    outPort(n) { return { x: n.x + 150, y: n.y + 28 }; },
+    inPort(n) { return { x: n.x, y: n.y + 28 }; },
+    bez(a, b) { const dx = Math.max(40, Math.abs(b.x - a.x) / 2); return `M${a.x},${a.y} C${a.x+dx},${a.y} ${b.x-dx},${b.y} ${b.x},${b.y}`; },
+    edgePath(e) { const f = this.node(e.from), t = this.node(e.to); return f && t ? this.bez(this.outPort(f), this.inPort(t)) : ''; },
+    tmpPath() { const f = this.node(this.conn.from); return f ? this.bez(this.outPort(f), { x: this.conn.x, y: this.conn.y }) : ''; },
+    edgeMid(e) { const f = this.node(e.from), t = this.node(e.to); if (!f || !t) return { x: 0, y: 0 };
+      const a = this.outPort(f), b = this.inPort(t); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 4 }; },
+    // 试跑/派工后：边/节点上的候选数流转（按执行顺序对应 trace.steps）
+    edgeFlow(e) {
+      if (!this.flowSteps) return '';
+      const ord = this.orderedNodes(); const i = ord.findIndex(n => n.id === e.from);
+      const s = this.flowSteps[i]; return s ? ('▸ ' + s.outputCount) : '';
+    },
+    nodeFlow(n) {
+      if (!this.flowSteps) return '';
+      const ord = this.orderedNodes(); const i = ord.findIndex(x => x.id === n.id);
+      const s = this.flowSteps[i]; return s ? (s.inputCount + '→' + s.outputCount) : '';
+    },
+    // 按连线把节点排成执行顺序（线性链；断链则回退数组序）
+    orderedNodes() {
+      const ns = this.editing.nodes, es = this.editing.edges;
+      const hasIn = new Set(es.map(e => e.to)), nextOf = {};
+      es.forEach(e => nextOf[e.from] = e.to);
+      const start = ns.find(n => !hasIn.has(n.id)) || ns[0];
+      const out = [], seen = new Set(); let cur = start;
+      while (cur && !seen.has(cur.id)) { out.push(cur); seen.add(cur.id); cur = this.node(nextOf[cur.id]); }
+      ns.forEach(n => { if (!seen.has(n.id)) out.push(n); });   // 未连接的也带上(便于发现断链)
+      return out;
+    },
+    // 清理空值，产出干净 pipeline JSON（按执行顺序）
     clean(v) {
       if (Array.isArray(v)) return v.map(x => this.clean(x)).filter(x => x !== undefined);
       if (v && typeof v === 'object') {
@@ -445,9 +561,9 @@ createApp({
       return v;
     },
     pipelineJson() {
-      const arr = this.editing.pipeline.map(s => {
-        const cfg = this.clean(s.config) || {};
-        return { op: s.op, ...cfg };
+      const arr = this.orderedNodes().map(n => {
+        const cfg = this.clean(n.config) || {};
+        return { op: n.op, ...cfg };
       });
       return JSON.stringify(arr);
     },
@@ -469,6 +585,7 @@ createApp({
         body: JSON.stringify({ equipmentId: this.previewEq.trim(), pipelineJson: this.pipelineJson() })
       })).json();
       this.validation = res.validation; this.preview = res;
+      this.flowSteps = res.ok && res.trace ? res.trace.steps : null;   // 画布上显示候选数流转
     },
     async doSave() {
       this.resetMsgs(); this.lastAction = 'save';
@@ -508,6 +625,9 @@ createApp({
     }
   },
   computed: {
+    selectedNode() {
+      return this.editing && this.selectedNodeId ? this.editing.nodes.find(n => n.id === this.selectedNodeId) : null;
+    },
     mesSortKeys() {
       if (!this.mesRule || !this.mesRule.rule) return [];
       const sort = this.mesRule.rule.pipeline.find(s => s.op === 'SORT');

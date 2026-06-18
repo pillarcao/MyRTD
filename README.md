@@ -19,8 +19,9 @@
    **② 规则配置**（业务人员自助配规则，全程不碰代码/JSON）
    - 左侧是规则列表，点「＋ 新建规则」或点已有规则进入编辑。
    - 填规则信息：作用层级（如 `area`）、作用目标（如 `PHOTO`）、触发方式、是否启用。
-   - **搭管道**：点「＋ 添加步骤」，每步先选算子（取候选 LIST / 计算因子 DERIVE / 过滤 FILTER / 分组 GROUP / 排序 SORT / 选取 SELECT / 动作 ACTION），
-     选完算子后**下方表单会自动出现该算子需要填的参数**（因子从下拉框选、枚举值给选项），按需填写；可上下移动/删除步骤。
+   - **搭管道（流程画布）**：管道以**可拖拽流程图**呈现——算子节点（取候选 LIST / 计算因子 DERIVE / 过滤 FILTER / 分组 GROUP / 排序 SORT / 选取 SELECT / 动作 ACTION）在画布上排布，
+     **节点间连线 = 执行顺序**。拖节点头部移动、从右侧圆点拖到另一节点左侧圆点连线、点「＋ 添加到画布」加节点。
+     **点节点**在下方出现该算子的参数表单（因子从下拉框选、枚举给选项）。试跑后箭头/节点上显示候选数流转（如 `6→3`）。
    - 点「**校验**」：配错了（引用了不存在的因子、漏填必填项、枚举值非法等）会用中文逐条告诉你哪一步错了。
    - 填个设备号点「**试跑预览**」：**不保存**就能看到这条规则跑出来的派工结果和完整追溯，确认效果。
    - 点「**保存（即生效）**」：保存成功后版本号 +1，**下一次派工立即按新规则执行，无需重启**。
@@ -82,7 +83,7 @@ POC 用 **H2 内存库**（PostgreSQL 兼容模式），启动时自动加载 `s
 | `src/main/java/com/myrtd/engine` | 引擎内核：7 算子 + 8 因子 + 规则解释器 + JSON 解析 + 决策追溯；**自描述元数据**（`FactorMeta`/`OperatorMeta`/`ParamSpec`）+ **规则校验器**（`RuleValidator`） |
 | `src/main/java/com/myrtd/infra`  | MessageBus / EventStore 可插拔抽象 + 可配置项 |
 | `src/main/java/com/myrtd/app`    | Spring Boot Web 层：JDBC StateView / 规则仓储 / 派工服务 / **能力目录**（`CatalogController`）/ **规则配置中心**（`RuleAdminService`+`RuleAdminController`）/ REST |
-| `src/main/resources/static`      | 单文件 Vue 3 前端：派工看板 + **目录驱动的规则配置界面** + **MES 接入**面板 + 决策追溯 |
+| `src/main/resources/static`      | 单文件 Vue 3 前端：派工看板 + **目录驱动的规则配置界面（可拖拽流程画布）** + **MES 接入**面板 + 决策追溯 |
 | `src/main/java/com/myrtd/mes`    | **MES 接入抽象层**：`MesAdapter` SPI + 规范属性词表 + `MesRegistry` + `MesStateView` 桥接；`mes/waferview/` 为 WaferView 适配器 |
 | `src/main/java/com/myrtd/demo`   | 纯 Java 端到端 Demo（`LithoDemo` / `JsonRuleDemo`） |
 | `docs/`                          | 架构、规则元模型、业界标杆综述 |
