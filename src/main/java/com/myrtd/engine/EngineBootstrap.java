@@ -8,6 +8,11 @@ import com.myrtd.engine.factor.factors.HotLotFactor;
 import com.myrtd.engine.factor.factors.LotCatFactor;
 import com.myrtd.engine.factor.factors.LotTypeFactor;
 import com.myrtd.engine.factor.factors.MaskMatchFactor;
+import com.myrtd.engine.factor.factors.OnHoldFactor;
+import com.myrtd.engine.factor.factors.OpeProgressFactor;
+import com.myrtd.engine.factor.factors.PriorityFactor;
+import com.myrtd.engine.factor.factors.ProdEqpInhibitedFactor;
+import com.myrtd.engine.factor.factors.RecipeQualifiedFactor;
 import com.myrtd.engine.factor.factors.QTimeUrgencyFactor;
 import com.myrtd.engine.factor.factors.SetupCostFactor;
 import com.myrtd.engine.factor.factors.WipCapPressureFactor;
@@ -53,6 +58,11 @@ public final class EngineBootstrap {
         reg.register(new FifoTimeFactor());         // 公平: FIFO 等待
         reg.register(new LotTypeFactor());          // 用途: 量产/工程/质量/监控
         reg.register(new LotCatFactor());           // 类别: 产品族
+        reg.register(new PriorityFactor());         // 优先级: 旧 MES 选货码 P (DLOT.PRIORITY)
+        reg.register(new OpeProgressFactor());      // 进度: 旧 MES 选货码 S (ope_progress)
+        reg.register(new RecipeQualifiedFactor());  // 能力: recipe 资格(WaferView qual)
+        reg.register(new OnHoldFactor());           // 能力: HOLD 扣留
+        reg.register(new ProdEqpInhibitedFactor()); // 能力: 产品×设备 禁投
         // 瓶颈/WIP 因子需配置目标区与水位，按工序区实例化（此处用光刻示例值）
         reg.register(new BottleneckStarvingFactor("PHOTO", 10));
         reg.register(new WipCapPressureFactor("PHOTO", 50));

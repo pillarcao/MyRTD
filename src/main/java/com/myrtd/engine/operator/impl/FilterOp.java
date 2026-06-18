@@ -62,7 +62,10 @@ public class FilterOp implements Operator {
 
                 String mode = (String) rule.getOrDefault("mode", "hard");
                 if ("hard".equalsIgnoreCase(mode)) {
-                    if (!satisfied) { keep = false; break; }   // 硬：不满足即剔除
+                    if (!satisfied) {
+                        c.tag("FILTERED:" + rule.get("factor"));   // 记录剔除原因，供追溯(可拔查)
+                        keep = false; break;                       // 硬：不满足即剔除
+                    }
                 } else { // soft
                     if (!satisfied) {
                         Object tag = rule.get("tag");

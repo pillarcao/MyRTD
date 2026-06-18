@@ -13,3 +13,6 @@ out/
 
 # Logs
 *.log
+
+# 第三方 MES 专有参考文件（IBM WaferView 源/ DDL），仅本地参考不入库
+wfview/

@@ -12,6 +12,7 @@ import java.util.List;
  * @param ts         决策时刻（epoch millis）
  * @param steps      各算子执行轨迹
  * @param candidates 最终候选（含因子值/名次/标签/解释）
+ * @param filtered   被硬过滤剔除的候选（含剔除原因标签），让"过滤"也可拔查
  */
 public record DecisionTrace(
         String decisionId,
@@ -19,7 +20,8 @@ public record DecisionTrace(
         String ruleId,
         long ts,
         List<StepTrace> steps,
-        List<CandidateTrace> candidates
+        List<CandidateTrace> candidates,
+        List<CandidateTrace> filtered
 ) {
 
     /** 单个算子的执行轨迹。 */

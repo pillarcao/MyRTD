@@ -72,6 +72,7 @@
   <div class="tabs">
     <button :class="{active: tab==='board'}" @click="tab='board'">派工看板</button>
     <button :class="{active: tab==='rules'}" @click="tab='rules'; loadRules()">规则配置</button>
+    <button :class="{active: tab==='mes'}" @click="tab='mes'; loadMes()">MES 接入</button>
   </div>
 
   <!-- ============ 派工看板 ============ -->
@@ -175,6 +176,48 @@
       <div class="panel" v-else style="color:#999">← 选择左侧规则编辑，或点"新建规则"。</div>
     </div>
   </div>
+
+  <!-- ============ MES 接入 ============ -->
+  <div class="wrap" v-show="tab==='mes'">
+    <p style="color:#555;font-size:13px;margin-top:0">
+      RTD 经<b>适配抽象层</b>对接不同 MES。下面演示对接 <b>WaferView</b>（旧 MES）：读它每台设备的原生选货规则码，
+      自动翻译成 RTD 规则并在 RTD 引擎里跑——旧逻辑零重配运行，之后可在「规则配置」里继续增强。
+    </p>
+    <div class="bar">
+      <label>MES：</label>
+      <select v-model="mesProduct"><option v-for="p in mesProducts" :key="p" :value="p">{{ p }}</option></select>
+      <label>设备：</label>
+      <input v-model="mesEq" placeholder="如 WV-CMP-01"/>
+      <button class="act ghost" @click="mesShowRule">查看翻译规则</button>
+      <button class="act" @click="mesDispatch">经 MES 派工</button>
+    </div>
+    <p v-if="mesError" class="err">⚠ {{ mesError }}</p>
+
+    <div v-if="mesRule" class="panel" style="margin-bottom:14px">
+      <h3>原生选货规则 → RTD 规则</h3>
+      <div class="meta">设备 <b>{{ mesRule.equipmentId }}</b> 的 MES 原生选货码：
+        <span class="pipe"><span v-for="(c,i) in mesRule.nativeSortRules" :key="i">{{ c }}</span></span>
+        <span v-if="!mesRule.nativeSortRules.length" style="color:#999">（无）</span>
+      </div>
+      <div class="meta">翻译为 RTD 排序键（SORT keys）：</div>
+      <table style="margin-bottom:8px"><thead><tr><th>顺序</th><th>因子</th><th>方向</th></tr></thead>
+        <tbody><tr v-for="(k,i) in mesSortKeys" :key="i"><td>{{ k.order }}</td><td>{{ k.factor }}</td><td>{{ k.dir }}</td></tr></tbody>
+      </table>
+      <div v-if="mesRule.warnings && mesRule.warnings.length" class="msg-warn">
+        ⚠ 翻译提示：<ul><li v-for="(w,i) in mesRule.warnings" :key="i">{{ w }}</li></ul>
+      </div>
+    </div>
+
+    <div v-if="mesResp">
+      <div class="meta">
+        MES：<b>{{ mesResp.product }}</b> ｜ 设备：<b>{{ mesResp.equipmentId }}</b> ｜
+        规则来源：<b>{{ mesResp.ruleSource }}</b> ｜
+        候选：<b>{{ mesResp.candidateCount }}</b>（剔除 {{ mesResp.filteredCount }}）｜
+        推荐派工：<b class="rec">{{ mesResp.recommended || '无可行候选' }}</b>
+      </div>
+      <trace-table :trace="mesResp.trace"></trace-table>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -269,6 +312,13 @@ const TraceTable = {
     toggle(id) { this.open[id] = !this.open[id]; },
     brief(c) {
       return c.factorExplains.filter(f => f.startsWith('q_time_urgency') || f.startsWith('mask_match')).join(' ｜ ');
+    },
+    // 从 FILTERED:xxx 标签解析中文剔除原因（过滤可拔查）
+    filteredReason(c) {
+      const map = { recipe_qualified: 'recipe 不合格', on_hold: '被 HOLD 扣留', prod_eqp_inhibited: '产品×设备禁投',
+                    mask_match: '光罩不匹配', q_time_urgency: 'Q-time 超限' };
+      return (c.tags || []).filter(t => t.startsWith('FILTERED:'))
+        .map(t => { const k = t.slice(9); return map[k] || k; }).join('、') || '（被过滤）';
     }
   },
   template: `
@@ -292,6 +342,25 @@ const TraceTable = {
       <div class="pipe">管道执行轨迹：
         <span v-for="(s,i) in trace.steps" :key="i">{{ s.op }} ({{ s.inputCount }}→{{ s.outputCount }})</span>
       </div>
+
+      <div v-if="trace.filtered && trace.filtered.length" style="margin-top:14px">
+        <div style="font-size:13px;color:#92400e;margin-bottom:6px">被硬过滤剔除（{{ trace.filtered.length }}）—— 过滤也可拔查：</div>
+        <table>
+          <thead><tr><th>Lot</th><th>剔除原因</th><th>因子明细</th></tr></thead>
+          <tbody>
+            <template v-for="c in trace.filtered" :key="'f-'+c.lotId">
+              <tr>
+                <td>{{ c.lotId }}</td>
+                <td><span class="tag" style="background:#fee2e2;color:#991b1b">{{ filteredReason(c) }}</span></td>
+                <td><span class="drill" @click="toggle('f-'+c.lotId)">{{ open['f-'+c.lotId] ? '收起 ▲' : '展开 ▼' }}</span></td>
+              </tr>
+              <tr v-if="open['f-'+c.lotId]" class="factors"><td></td><td colspan="2">
+                <ul><li v-for="(f,i) in c.factorExplains" :key="i">{{ f }}</li></ul>
+              </td></tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
     </div>
   `
 };
@@ -307,7 +376,9 @@ createApp({
       // 配置
       catalog: null, catalogErr: '', rules: [],
       editing: null, validation: null, preview: null, saveMsg: '',
-      previewEq: 'SCANNER-03', lastAction: ''
+      previewEq: 'SCANNER-03', lastAction: '',
+      // MES 接入
+      mesProducts: [], mesProduct: '', mesEq: 'WV-CMP-01', mesRule: null, mesResp: null, mesError: ''
     };
   },
   async mounted() { await this.loadCatalog(); },
@@ -410,6 +481,37 @@ createApp({
         this.editing.id = res.id; this.editing.isNew = false;
         await this.loadRules();
       }
+    },
+    // ---- MES 接入 ----
+    async loadMes() {
+      if (this.mesProducts.length) return;
+      try {
+        this.mesProducts = await (await fetch('/api/mes/products')).json();
+        if (this.mesProducts.length && !this.mesProduct) this.mesProduct = this.mesProducts[0];
+      } catch (e) { this.mesError = '加载 MES 列表失败：' + e.message; }
+    },
+    async mesShowRule() {
+      this.mesError = ''; this.mesRule = null;
+      try {
+        const r = await fetch('/api/mes/' + this.mesProduct + '/equipment/' + encodeURIComponent(this.mesEq.trim()) + '/rule');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        this.mesRule = await r.json();
+      } catch (e) { this.mesError = '查看翻译规则失败：' + e.message; }
+    },
+    async mesDispatch() {
+      this.mesError = ''; this.mesResp = null;
+      try {
+        const r = await fetch('/api/mes/' + this.mesProduct + '/dispatch/' + encodeURIComponent(this.mesEq.trim()));
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        this.mesResp = await r.json();
+      } catch (e) { this.mesError = '经 MES 派工失败：' + e.message; }
+    }
+  },
+  computed: {
+    mesSortKeys() {
+      if (!this.mesRule || !this.mesRule.rule) return [];
+      const sort = this.mesRule.rule.pipeline.find(s => s.op === 'SORT');
+      return sort && sort.config && sort.config.keys ? sort.config.keys : [];
     }
   }
 }).mount('#app');

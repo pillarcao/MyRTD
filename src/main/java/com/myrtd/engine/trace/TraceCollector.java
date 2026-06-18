@@ -23,7 +23,9 @@ public class TraceCollector {
         steps.add(new DecisionTrace.StepTrace(op, inputCount, outputCount, notes));
     }
 
-    public DecisionTrace build(List<DecisionTrace.CandidateTrace> candidates) {
-        return new DecisionTrace(decisionId, equipmentId, ruleId, ts, List.copyOf(steps), candidates);
+    public DecisionTrace build(List<DecisionTrace.CandidateTrace> candidates,
+                               List<DecisionTrace.CandidateTrace> filtered) {
+        return new DecisionTrace(decisionId, equipmentId, ruleId, ts,
+                List.copyOf(steps), candidates, List.copyOf(filtered));
     }
 }

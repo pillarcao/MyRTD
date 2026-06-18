@@ -34,14 +34,22 @@ public class RuleInterpreter {
         TraceCollector trace = new TraceCollector(decisionId, ctx.equipmentId(), rule.id(), ctx.now());
 
         List<Candidate> set = new ArrayList<>();
+        List<Candidate> filtered = new ArrayList<>();
         for (RtdRule.PipelineStep step : rule.pipeline()) {
             Operator op = operators.get(step.op());
-            int before = set.size();
+            List<Candidate> before = set;
+            int beforeCount = set.size();
             set = op.apply(set, step.config() == null ? java.util.Map.of() : step.config(), ctx);
-            trace.recordStep(step.op(), before, set.size(), null);
+            // FILTER 硬剔除的候选（before 有、after 无）收集进 filtered，供"过滤可拔查"
+            if ("FILTER".equals(step.op())) {
+                java.util.Set<Candidate> survived = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+                survived.addAll(set);
+                for (Candidate c : before) if (!survived.contains(c)) filtered.add(c);
+            }
+            trace.recordStep(step.op(), beforeCount, set.size(), null);
         }
 
-        DecisionTrace built = trace.build(buildCandidateTraces(set, ctx));
+        DecisionTrace built = trace.build(buildCandidateTraces(set, ctx), buildCandidateTraces(filtered, ctx));
         return new Decision(rule.id(), ctx.equipmentId(), List.copyOf(set), built);
     }
 
