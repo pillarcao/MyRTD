@@ -5,8 +5,8 @@
 class RuleInterpreter {
   constructor(operators) { this.operators = operators; }
 
-  /** 执行一条规则，返回 { ruleId, equipmentId, candidates, trace }。 */
-  evaluate(rule, ctx, decisionId) {
+  /** 执行一条规则，返回 { ruleId, equipmentId, candidates, trace }。算子可同步或异步（async DB 源）。 */
+  async evaluate(rule, ctx, decisionId) {
     const steps = [];
     let set = [];
     const filtered = [];
@@ -16,7 +16,7 @@ class RuleInterpreter {
       const before = set;
       const beforeCount = set.length;
       const t0 = process.hrtime.bigint();
-      set = op.apply(set, step.config || {}, ctx);
+      set = await op.apply(set, step.config || {}, ctx);
       const elapsedMs = Number(process.hrtime.bigint() - t0) / 1e6;
 
       if (step.op === 'FILTER') {

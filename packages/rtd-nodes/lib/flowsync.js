@@ -3,8 +3,8 @@
 // 与库中规则比对，有变化则写回（version+1，回草稿）。解决「Node-RED 改完要手动同步」。
 
 const OP2TYPE = {
-  LIST: 'rtd-list', DERIVE: 'rtd-derive', FILTER: 'rtd-filter', GROUP: 'rtd-group',
-  SORT: 'rtd-sort', SELECT: 'rtd-select', ACTION: 'rtd-action',
+  LIST: 'rtd-list', GET_LOT_DATA: 'rtd-get-lot-data', DERIVE: 'rtd-derive', FILTER: 'rtd-filter',
+  GROUP: 'rtd-group', SORT: 'rtd-sort', SELECT: 'rtd-select', ACTION: 'rtd-action',
 };
 const TYPE2OP = Object.fromEntries(Object.entries(OP2TYPE).map(([k, v]) => [v, k]));
 const MARKER = 'rtd-rule:';
@@ -31,9 +31,13 @@ function flowToPipeline(flows, tabId) {
   while (cur && !seen.has(cur.id)) {
     seen.add(cur.id);
     if (TYPE2OP[cur.type]) {
-      let cfg = {};
-      try { cfg = cur.cfg ? JSON.parse(cur.cfg) : {}; } catch { /* 空配置 */ }
-      pipeline.push({ op: TYPE2OP[cur.type], ...cfg });
+      if (cur.type === 'rtd-get-lot-data') {
+        pipeline.push({ op: 'GET_LOT_DATA', conn: cur.conn || 'main', sql: cur.sql });
+      } else {
+        let cfg = {};
+        try { cfg = cur.cfg ? JSON.parse(cur.cfg) : {}; } catch { /* 空配置 */ }
+        pipeline.push({ op: TYPE2OP[cur.type], ...cfg });
+      }
     }
     const next = cur.wires && cur.wires[0] && cur.wires[0][0];
     cur = next ? byId.get(next) : null;

@@ -5,8 +5,8 @@
 const NR = process.env.NODE_RED_URL || 'http://localhost:1880';
 
 const OP2TYPE = {
-  LIST: 'rtd-list', DERIVE: 'rtd-derive', FILTER: 'rtd-filter', GROUP: 'rtd-group',
-  SORT: 'rtd-sort', SELECT: 'rtd-select', ACTION: 'rtd-action',
+  LIST: 'rtd-list', GET_LOT_DATA: 'rtd-get-lot-data', DERIVE: 'rtd-derive', FILTER: 'rtd-filter',
+  GROUP: 'rtd-group', SORT: 'rtd-sort', SELECT: 'rtd-select', ACTION: 'rtd-action',
 };
 const TYPE2OP = Object.fromEntries(Object.entries(OP2TYPE).map(([k, v]) => [v, k]));
 
@@ -43,8 +43,13 @@ function genNodes(tabId, ruleId, pipeline) {
   pipeline.forEach((node, i) => {
     const type = OP2TYPE[node.op];
     if (!type) return;
-    const { op, ...cfg } = node;
-    nodes.push({ id: opIds[i], type, z: tabId, name: '', cfg: JSON.stringify(cfg), x, y, wires: [[opIds[i + 1] || resId]] });
+    const next = opIds[i + 1] || resId;
+    if (node.op === 'GET_LOT_DATA') {
+      nodes.push({ id: opIds[i], type, z: tabId, name: '', conn: node.conn || 'main', sql: node.sql || '', x, y, wires: [[next]] });
+    } else {
+      const { op, ...cfg } = node;
+      nodes.push({ id: opIds[i], type, z: tabId, name: '', cfg: JSON.stringify(cfg), x, y, wires: [[next]] });
+    }
     y += step;
   });
   nodes.push({ id: resId, type: 'rtd-result', z: tabId, name: '', ruleId, persist: false, x, y, wires: [[respId]] }); y += step;
@@ -56,7 +61,8 @@ function genNodes(tabId, ruleId, pipeline) {
 async function deployRuleFlow(ruleId, pipeline) {
   const tabId = tabIdFor(ruleId);
   const flows = await getFlows();
-  const kept = flows.filter((n) => n.id !== tabId && n.z !== tabId); // 去掉该规则旧 flow，保留其它
+  // 去掉该规则旧 flow（tab、其下节点、以及无 z 的配置节点如 rtd-db），保留其它
+  const kept = flows.filter((n) => n.id !== tabId && n.z !== tabId && !String(n.id).startsWith(tabId + '_'));
   await setFlows(kept.concat(genNodes(tabId, ruleId, pipeline)));
   return { flowId: tabId, url: `${NR}/#flow/${tabId}` };
 }
@@ -74,9 +80,13 @@ async function readRuleFlow(ruleId) {
   while (cur && !seen.has(cur.id)) {
     seen.add(cur.id);
     if (TYPE2OP[cur.type]) {
-      let cfg = {};
-      try { cfg = cur.cfg ? JSON.parse(cur.cfg) : {}; } catch { /* 保留空配置 */ }
-      pipeline.push({ op: TYPE2OP[cur.type], ...cfg });
+      if (cur.type === 'rtd-get-lot-data') {
+        pipeline.push({ op: 'GET_LOT_DATA', conn: cur.conn || 'main', sql: cur.sql });
+      } else {
+        let cfg = {};
+        try { cfg = cur.cfg ? JSON.parse(cur.cfg) : {}; } catch { /* 保留空配置 */ }
+        pipeline.push({ op: TYPE2OP[cur.type], ...cfg });
+      }
     }
     const next = cur.wires && cur.wires[0] && cur.wires[0][0];
     cur = next ? byId.get(next) : null;

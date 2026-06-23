@@ -29,6 +29,11 @@ function registerAdmin(RED) {
     try { res.json(getEngine().validate(req.body && req.body.pipeline)); }
     catch (e) { res.status(400).json({ error: String(e.message) }); }
   });
+  // 命名数据库连接（供 rtd-db 节点下拉选择）
+  RED.httpAdmin.get('/rtd/connections', (req, res) => {
+    try { getEngine().reloadConnections(); res.json(getEngine().connections()); }
+    catch (e) { res.status(500).json({ error: String(e.message) }); }
+  });
 }
 
 function parseConfig(raw) {
@@ -46,7 +51,7 @@ function makeOperatorNode(RED, type, opKey) {
   function Node(config) {
     RED.nodes.createNode(this, config);
     const node = this;
-    node.on('input', (msg, send, done) => {
+    node.on('input', async (msg, send, done) => {
       try {
         const eng = getEngine();
         const op = eng.operators.get(opKey);
@@ -58,7 +63,7 @@ function makeOperatorNode(RED, type, opKey) {
         const beforeArr = msg.candidates;
         const before = beforeArr.length;
         const t0 = process.hrtime.bigint();
-        msg.candidates = op.apply(beforeArr, cfg, msg.ctx);
+        msg.candidates = await op.apply(beforeArr, cfg, msg.ctx);
         const ms = Number(process.hrtime.bigint() - t0) / 1e6;
         msg.trace.steps.push({ op: opKey, inputCount: before, outputCount: msg.candidates.length, elapsedMs: Number(ms.toFixed(3)) });
 

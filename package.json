@@ -17,6 +17,7 @@
     "node": ">=22.9"
   },
   "dependencies": {
+    "ibm_db": "^4.0.1",
     "node-red": "^5.0.0"
   },
   "devDependencies": {

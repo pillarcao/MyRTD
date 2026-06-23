@@ -26,9 +26,9 @@ test('因子 q_time_urgency 指数曲线：越近死线越急', () => {
   assert.strictEqual(f.compute(new Candidate('c', { q_time_window: 0 })), 0);
 });
 
-test('SORT keys 多键：mask_match desc 再 q_time_urgency desc', () => {
+test('SORT keys 多键：mask_match desc 再 q_time_urgency desc', async () => {
   const e = eng();
-  const d = e.dispatch('SCANNER-03', { now: Date.parse('2026-06-13T10:00:00') });
+  const d = await e.dispatch('SCANNER-03', { now: Date.parse('2026-06-13T10:00:00') });
   assert.strictEqual(d.candidates[0].lotId, 'LOT0231');
   // 末两名为需换罩(UNMATCHED)
   assert.ok(d.candidates[3].hasTag('UNMATCHED'));
@@ -65,9 +65,9 @@ test('按设备路由：同区不同规则', () => {
   e.close();
 });
 
-test('WaferView MES：6 候选剔除 3 → 推荐 LOTA0002-01', () => {
+test('WaferView MES：6 候选剔除 3 → 推荐 LOTA0002-01', async () => {
   const e = eng();
-  const d = e.dispatchViaMes('WaferView', 'WV-CMP-01', { now: Date.parse('2026-06-19T10:00:00') });
+  const d = await e.dispatchViaMes('WaferView', 'WV-CMP-01', { now: Date.parse('2026-06-19T10:00:00') });
   const list = d.trace.steps.find((s) => s.op === 'LIST');
   const filter = d.trace.steps.find((s) => s.op === 'FILTER');
   assert.strictEqual(list.outputCount, 6);
@@ -85,10 +85,30 @@ test('校验器：未注册因子被拦截', () => {
   e.close();
 });
 
-test('能力目录：7 算子 + 15 因子', () => {
+test('能力目录：8 算子 + 15 因子', () => {
   const e = eng();
   const c = e.catalog();
-  assert.strictEqual(c.operators.length, 7);
+  assert.strictEqual(c.operators.length, 8);
   assert.strictEqual(c.factors.length, 15);
+  assert.ok(c.operators.some((o) => o.op === 'GET_LOT_DATA'));
+  e.close();
+});
+
+test('GET_LOT_DATA：选库(main)+SQL 查 lot 列表', async () => {
+  const e = eng();
+  const ctx = e.buildContext('SCANNER-03', Date.parse('2026-06-13T10:00:00'));
+  const op = e.operators.get('GET_LOT_DATA');
+  const out = await op.apply([], { conn: 'main', sql: "SELECT * FROM lot WHERE cur_eqp_id='SCANNER-03' AND wip_state='WAITING'" }, ctx);
+  assert.strictEqual(out.length, 5);
+  assert.ok(out.every((c) => c.lotId.startsWith('LOT')));
+  // SELECT-only 守护
+  await assert.rejects(op.apply([], { conn: 'main', sql: 'DELETE FROM lot' }, ctx));
+  e.close();
+});
+
+test('数据库连接：默认含 main(sqlite)', () => {
+  const e = eng();
+  const list = e.connections();
+  assert.ok(list.some((c) => c.name === 'main' && c.driver === 'sqlite'));
   e.close();
 });

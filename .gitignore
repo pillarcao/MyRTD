@@ -22,6 +22,9 @@ package-lock.json
 data/*.sqlite
 data/*.sqlite-*
 
+# 数据库连接定义（含密码）；示例见 data/connections.example.json
+data/connections.json
+
 # Node-RED 运行时产物（仅保留 settings.js；flows.json 等为可变运行态，规范流程在 flows/）
 runtime/node-red/flows.json
 runtime/node-red/.flows.json.backup

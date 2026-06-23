@@ -1,0 +1,26 @@
+<script type="text/javascript">
+  RED.nodes.registerType('rtd-db', {
+    category: 'config',
+    defaults: { conn: { value: 'main', required: true } },
+    label: function () { return this.conn || 'RTD DB'; },
+    oneditprepare: function () {
+      var $sel = $('#node-config-input-conn');
+      var current = this.conn || 'main';
+      $.getJSON('rtd/connections').done(function (list) {
+        $sel.empty();
+        (list || []).forEach(function (c) {
+          $sel.append($('<option>').val(c.name).text(c.name + ' (' + c.driver + ')'));
+        });
+        $sel.val(current);
+      }).fail(function () { $sel.append($('<option>').val('main').text('main (sqlite)')); $sel.val('main'); });
+    },
+  });
+</script>
+<script type="text/html" data-template-name="rtd-db">
+  <div class="form-row"><label for="node-config-input-conn"><i class="fa fa-database"></i> 命名连接</label>
+    <select id="node-config-input-conn" style="width:70%"></select></div>
+  <div class="form-tips">选择一个命名连接。DB2/Oracle/PostgreSQL 等连接（含主机/凭据）在门户「数据库连接」页新增；<code>main</code> 为内置主库(SQLite)。</div>
+</script>
+<script type="text/html" data-help-name="rtd-db">
+  <p>数据库连接选择（被 <b>Get Lot Data</b> 引用）。连接定义集中在门户「数据库连接」页（写入 connections.json），此处仅按名引用，不含密码。</p>
+</script>

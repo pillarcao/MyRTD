@@ -1,0 +1,28 @@
+{
+  "_comment": "命名数据库连接示例。复制为 connections.json 后由门户「数据库连接」页管理（含密码，已 gitignore）。main 为内置主库(SQLite)，无需在此声明。",
+  "mes-db2": {
+    "driver": "db2",
+    "host": "db2host",
+    "port": 50000,
+    "database": "MMDB",
+    "user": "db2inst1",
+    "password": "******",
+    "schema": "LS2WDEV"
+  },
+  "hist-oracle": {
+    "driver": "oracle",
+    "host": "orahost",
+    "port": 1521,
+    "database": "ORCLPDB1",
+    "user": "rtd",
+    "password": "******"
+  },
+  "replica-pg": {
+    "driver": "postgres",
+    "host": "pghost",
+    "port": 5432,
+    "database": "rtddb",
+    "user": "rtd",
+    "password": "******"
+  }
+}

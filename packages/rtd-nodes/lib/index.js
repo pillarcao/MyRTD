@@ -3,6 +3,7 @@
 // Node-RED 节点与门户共用此 lib。
 
 const crypto = require('node:crypto');
+const path = require('node:path');
 const { StateView, defaultDbPath } = require('./db');
 const { loadDefaultFactors } = require('./factors');
 const { loadDefaultOperators } = require('./operators');
@@ -12,37 +13,39 @@ const { buildCatalog } = require('./catalog');
 const { parseRule, parsePipeline } = require('./rule');
 const { lookupRuleId, loadRuleRow } = require('./routing');
 const { createMesRegistry, MesStateView } = require('./mes');
+const { DbRegistry } = require('./db-registry');
 
 function createEngine(dbPath) {
-  const state = new StateView(dbPath || defaultDbPath());
+  const resolved = dbPath || defaultDbPath();
+  const state = new StateView(resolved);
   const factors = loadDefaultFactors();
   const operators = loadDefaultOperators();
   const interpreter = new RuleInterpreter(operators);
   const validator = new RuleValidator(operators, factors);
   const mes = createMesRegistry(state.raw());
+  const dbRegistry = new DbRegistry(resolved, path.join(path.dirname(resolved), 'connections.json'));
 
   /** 构建决策上下文（area 由设备记录推导，仅作普通属性，不用于路由）。 */
   function buildContext(equipmentId, now) {
     const eq = state.equipment(equipmentId);
-    return { equipmentId, area: eq ? eq.area : null, now: now || Date.now(), factors, state };
+    return { equipmentId, area: eq ? eq.area : null, now: now || Date.now(), factors, state, dbRegistry };
   }
 
   /** 按设备路由派工：查绑定 → 取规则 → 执行。返回 decision（含 trace）。 */
-  function dispatch(equipmentId, opts = {}) {
+  async function dispatch(equipmentId, opts = {}) {
     const ruleId = lookupRuleId(state.raw(), equipmentId, opts.functionCode || 'WHAT_NEXT');
     if (!ruleId) throw new Error(`设备 ${equipmentId} 未绑定规则（eqp_rule 无生效绑定）`);
     return runRule(ruleId, equipmentId, opts);
   }
 
   /** 在指定设备上试跑某条规则（Run Rules）。 */
-  function runRule(ruleId, equipmentId, opts = {}) {
+  async function runRule(ruleId, equipmentId, opts = {}) {
     const row = loadRuleRow(state.raw(), ruleId);
     if (!row) throw new Error('规则不存在: ' + ruleId);
     const rule = parseRule(row);
     const ctx = buildContext(equipmentId, opts.now);
     const decisionId = opts.decisionId || crypto.randomUUID();
-    const decision = interpreter.evaluate(rule, ctx, decisionId);
-    return decision;
+    return interpreter.evaluate(rule, ctx, decisionId);
   }
 
   /** 校验一段 pipeline（JSON 字符串或原始节点数组）。统一规范化为 {op, config}。 */
@@ -62,11 +65,11 @@ function createEngine(dbPath) {
     if (!eq) throw new Error(`MES(${product}) 中无设备 ${equipmentId}`);
     const candidates = adapter.loadCandidates(equipmentId);
     const mesState = new MesStateView(candidates, eq);
-    return { equipmentId, area: eq.area, now: now || Date.now(), factors, state: mesState, _mesCandidateCount: candidates.length };
+    return { equipmentId, area: eq.area, now: now || Date.now(), factors, state: mesState, dbRegistry, _mesCandidateCount: candidates.length };
   }
 
   /** 经某 MES 适配器派工：绑定规则优先，无则回退该 MES 原生选货规则翻译。 */
-  function dispatchViaMes(product, equipmentId, opts = {}) {
+  async function dispatchViaMes(product, equipmentId, opts = {}) {
     const ctx = buildMesContext(product, equipmentId, opts.now);
     let rule;
     const ruleId = lookupRuleId(state.raw(), equipmentId, opts.functionCode || 'WHAT_NEXT');
@@ -100,12 +103,18 @@ function createEngine(dbPath) {
   }
 
   return {
-    state, factors, operators, interpreter, validator, mes,
+    state, factors, operators, interpreter, validator, mes, dbRegistry,
     buildContext, dispatch, runRule, validate, catalog, persistTrace,
     buildMesContext, dispatchViaMes, mesPreview,
     mesProducts: () => mes.products(),
+    // 数据库连接管理（Get Lot Data 选择的命名连接）
+    connections: () => dbRegistry.list(),
+    saveConnection: (name, desc) => dbRegistry.save(name, desc),
+    removeConnection: (name) => dbRegistry.remove(name),
+    testConnection: (name) => dbRegistry.test(name),
+    reloadConnections: () => dbRegistry.reload(),
     lookupRuleId: (eqpId, fc) => lookupRuleId(state.raw(), eqpId, fc),
-    close: () => state.close(),
+    close: () => { state.close(); dbRegistry.close(); },
   };
 }
 

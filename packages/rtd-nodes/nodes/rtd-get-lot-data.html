@@ -1,0 +1,37 @@
+<script type="text/javascript">
+  RED.nodes.registerType('rtd-get-lot-data', {
+    category: 'RTD', color: '#F9E79F',
+    defaults: {
+      name: { value: '' },
+      conn: { value: 'main' },
+      sql: { value: "SELECT * FROM lot WHERE wip_state = 'WAITING'" },
+    },
+    inputs: 1, outputs: 1, icon: 'font-awesome/fa-database',
+    label: function () { return this.name || ('Get Lot Data' + (this.conn && this.conn !== 'main' ? ' · ' + this.conn : '')); },
+    paletteLabel: 'Get Lot Data',
+    oneditprepare: function () {
+      var $sel = $('#node-input-conn');
+      var current = this.conn || 'main';
+      $.getJSON('rtd/connections').done(function (list) {
+        $sel.empty();
+        (list || []).forEach(function (c) {
+          $sel.append($('<option>').val(c.name).text(c.name + ' (' + c.driver + ')'));
+        });
+        $sel.val(current);
+      }).fail(function () { $sel.append($('<option>').val('main').text('main (sqlite)')); $sel.val('main'); });
+    },
+  });
+</script>
+<script type="text/html" data-template-name="rtd-get-lot-data">
+  <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> 名称</label>
+    <input type="text" id="node-input-name" placeholder="名称"></div>
+  <div class="form-row"><label for="node-input-conn"><i class="fa fa-database"></i> 数据库</label>
+    <select id="node-input-conn" style="width:70%"></select></div>
+  <div class="form-row"><label for="node-input-sql"><i class="fa fa-code"></i> SQL 查询</label></div>
+  <div class="form-row"><textarea id="node-input-sql" rows="8" style="width:100%;font-family:monospace"></textarea></div>
+  <div class="form-tips">选命名连接(main / DB2 / Oracle…)并用 SQL 查询 lot 列表（结果须含 <code>lot_id</code> 列）。连接在门户「数据库连接」页新增。仅 SELECT、单条语句。</div>
+</script>
+<script type="text/html" data-help-name="rtd-get-lot-data">
+  <p><b>Get Lot Data</b>：直接下拉选命名连接 + 写 SQL，查询 lot 列表为候选集（数据源）。</p>
+  <p>例（DB2）：<code>SELECT s.SUBLOT_ID AS lot_id, s.RECIPE AS recipe FROM LWDEV.DSUBLOT s WHERE s.SUBLOT_STAT='W'</code></p>
+</script>

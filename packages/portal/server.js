@@ -130,11 +130,11 @@ app.post('/api/rules/:id/enabled', (req, res) => {
 });
 
 // 试跑预览（不落库）：在指定设备上跑某条规则，含每步耗时与追溯
-app.post('/api/rules/:id/run', (req, res) => {
+app.post('/api/rules/:id/run', async (req, res) => {
   try {
     const eqpId = (req.body || {}).eqpId;
     if (!eqpId) return fail(res, 400, '缺少 eqpId');
-    const d = engine.runRule(req.params.id, eqpId, { now: (req.body || {}).now });
+    const d = await engine.runRule(req.params.id, eqpId, { now: (req.body || {}).now });
     ok(res, d.trace);
   } catch (e) { fail(res, 400, e); }
 });
@@ -167,9 +167,9 @@ app.post('/api/rules/:id/sync-from-nodered', async (req, res) => {
 });
 
 // ---- 派工（按设备路由，落库）----
-app.post('/api/dispatch/:eqpId', (req, res) => {
+app.post('/api/dispatch/:eqpId', async (req, res) => {
   try {
-    const d = engine.dispatch(req.params.eqpId, { now: (req.body || {}).now });
+    const d = await engine.dispatch(req.params.eqpId, { now: (req.body || {}).now });
     engine.persistTrace(d);
     ok(res, { ...d.trace, recommended: d.trace.candidates[0] || null });
   } catch (e) { fail(res, 400, e); }
@@ -208,11 +208,33 @@ app.get('/api/mes/:product/equipment/:eqpId/rule', (req, res) => {
     ok(res, p);
   } catch (e) { fail(res, 400, e); }
 });
-app.post('/api/mes/:product/dispatch/:eqpId', (req, res) => {
+app.post('/api/mes/:product/dispatch/:eqpId', async (req, res) => {
   try {
-    const d = engine.dispatchViaMes(req.params.product, req.params.eqpId, { now: (req.body || {}).now });
+    const d = await engine.dispatchViaMes(req.params.product, req.params.eqpId, { now: (req.body || {}).now });
     ok(res, { ...d.trace, recommended: d.trace.candidates[0] || null });
   } catch (e) { fail(res, 400, e); }
+});
+
+// ---- 数据库连接管理（Get Lot Data 可选的命名连接：SQLite/DB2/Oracle/PostgreSQL/MySQL/MSSQL） ----
+app.get('/api/connections', (req, res) => {
+  try { engine.reloadConnections(); ok(res, engine.connections()); } catch (e) { fail(res, 500, e); }
+});
+app.post('/api/connections', (req, res) => {
+  try {
+    const b = req.body || {};
+    if (!b.name || !b.driver) return fail(res, 400, '缺少 name / driver');
+    const desc = { driver: b.driver };
+    if (b.driver === 'sqlite') { desc.file = b.file || ''; }
+    else { ['host', 'port', 'database', 'user', 'password', 'schema'].forEach((k) => { if (b[k] != null && b[k] !== '') desc[k] = b[k]; }); }
+    engine.saveConnection(b.name, desc);
+    ok(res, { name: b.name });
+  } catch (e) { fail(res, 400, e); }
+});
+app.delete('/api/connections/:name', (req, res) => {
+  try { engine.removeConnection(req.params.name); ok(res, { name: req.params.name }); } catch (e) { fail(res, 400, e); }
+});
+app.post('/api/connections/:name/test', async (req, res) => {
+  try { ok(res, await engine.testConnection(req.params.name)); } catch (e) { fail(res, 400, e); }
 });
 
 // ---- 追溯历史 ----
