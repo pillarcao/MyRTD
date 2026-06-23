@@ -1,6 +1,6 @@
 # MyRTD — 半导体实时派工系统（Node-RED 版 · POC）
 
-实时派工引擎，核心抽象为**算子 × 因子**的可配置管道（LIST / DERIVE / FILTER / GROUP / SORT / SELECT / ACTION），
+实时派工引擎，核心抽象为**算子 × 因子**的可配置管道（取候选 LOT LIST / GET_DATA / DERIVE / FILTER / GROUP / SORT / SELECT / ACTION），
 **规则由业务人员在浏览器上可视化配置**，决策可拔查、可解释。对标 IBM **SiView Standard RTD**。
 
 > 本版**基于 Node-RED**：规则编辑器与运行时复用 Node-RED，领域能力以**自定义 SiView 式节点**实现

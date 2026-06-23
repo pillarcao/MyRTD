@@ -5,7 +5,7 @@
 const NR = process.env.NODE_RED_URL || 'http://localhost:1880';
 
 const OP2TYPE = {
-  LIST: 'rtd-list', GET_LOT_DATA: 'rtd-get-lot-data', GET_DATA: 'rtd-get-data', DERIVE: 'rtd-derive',
+  GET_LOT_DATA: 'rtd-get-lot-data', GET_DATA: 'rtd-get-data', DERIVE: 'rtd-derive',
   FILTER: 'rtd-filter', GROUP: 'rtd-group', SORT: 'rtd-sort', SELECT: 'rtd-select', ACTION: 'rtd-action',
 };
 const TYPE2OP = Object.fromEntries(Object.entries(OP2TYPE).map(([k, v]) => [v, k]));

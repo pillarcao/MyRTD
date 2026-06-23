@@ -38,7 +38,7 @@ INSERT INTO lot (lot_id, area, cur_eqp_id, step, recipe, required_reticle, wip_s
 INSERT INTO rtd_rule (id, name, trigger_type, pipeline_json, version, status, enabled, updated_at) VALUES
   ('litho-default', '光刻默认（罩匹配+Q-time）', 'EQUIPMENT_IDLE',
    '[
-      {"op":"LIST","wipStates":["WAITING","RUNNABLE"]},
+      {"op":"GET_LOT_DATA","conn":"main","sql":"SELECT * FROM lot WHERE cur_eqp_id = :eqp AND wip_state IN (''WAITING'',''RUNNABLE'')"},
       {"op":"DERIVE","factors":["q_time_urgency","mask_match"]},
       {"op":"FILTER","rules":[
          {"factor":"mask_match","mode":"soft","tag":"UNMATCHED"}
@@ -57,7 +57,7 @@ INSERT INTO rtd_rule (id, name, trigger_type, pipeline_json, version, status, en
 INSERT INTO rtd_rule (id, name, trigger_type, pipeline_json, version, status, enabled, updated_at) VALUES
   ('fifo-simple', '纯 FIFO 先到先服务', 'EQUIPMENT_IDLE',
    '[
-      {"op":"LIST","wipStates":["WAITING"]},
+      {"op":"GET_LOT_DATA","conn":"main","sql":"SELECT * FROM lot WHERE cur_eqp_id = :eqp AND wip_state = ''WAITING''"},
       {"op":"DERIVE","factors":["fifo_time"]},
       {"op":"SORT","mode":"keys","keys":[
          {"factor":"fifo_time","dir":"desc","order":1}
@@ -71,7 +71,7 @@ INSERT INTO rtd_rule (id, name, trigger_type, pipeline_json, version, status, en
 INSERT INTO rtd_rule (id, name, function_code, trigger_type, pipeline_json, version, status, is_template, enabled, updated_at) VALUES
   ('WhatNextTemplate', 'What-Next 标准模板', 'WhatNextLotList', 'EQUIPMENT_IDLE',
    '[
-      {"op":"LIST","wipStates":["WAITING"]},
+      {"op":"GET_LOT_DATA","conn":"main","sql":"SELECT * FROM lot WHERE cur_eqp_id = :eqp AND wip_state = ''WAITING''"},
       {"op":"DERIVE","factors":["q_time_urgency","priority","fifo_time","mask_match"]},
       {"op":"FILTER","rules":[{"factor":"mask_match","mode":"soft","tag":"UNMATCHED"}]},
       {"op":"SORT","mode":"keys","keys":[

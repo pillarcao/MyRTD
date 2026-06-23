@@ -452,7 +452,7 @@ createApp({
       this.editor={id:r.id,name:r.name||r.id,pipelineText:JSON.stringify(r.pipeline,null,2),runEqp:'',validation:null,runTrace:null,err:'',view:!!view}; },
     newRule(){ const id=prompt('新规则 id（如 etch-default）'); if(!id) return;
       this.editor={id,name:id,
-      pipelineText:JSON.stringify([{op:'LIST',wipStates:['WAITING']},{op:'DERIVE',factors:['fifo_time']},{op:'SORT',mode:'keys',keys:[{factor:'fifo_time',dir:'desc',order:1}]},{op:'SELECT',mode:'TOP_N',n:5},{op:'ACTION',type:'RECOMMEND'}],null,2),
+      pipelineText:JSON.stringify([{op:'GET_LOT_DATA',conn:'main',sql:"SELECT * FROM lot WHERE cur_eqp_id = :eqp AND wip_state = 'WAITING'"},{op:'DERIVE',factors:['fifo_time']},{op:'SORT',mode:'keys',keys:[{factor:'fifo_time',dir:'desc',order:1}]},{op:'SELECT',mode:'TOP_N',n:5},{op:'ACTION',type:'RECOMMEND'}],null,2),
       runEqp:'',validation:null,runTrace:null,err:'',view:false}; },
     parsePipeline(){ return JSON.parse(this.editor.pipelineText); },
     async validateRule(){ this.editor.err=''; try{ this.editor.validation = await api('POST','/api/rules/validate',{pipeline:this.parsePipeline()}); }catch(e){ this.editor.err=e.message; } },

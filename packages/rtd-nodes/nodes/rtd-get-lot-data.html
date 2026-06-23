@@ -7,8 +7,8 @@
       sql: { value: "SELECT * FROM lot WHERE wip_state = 'WAITING'" },
     },
     inputs: 1, outputs: 1, icon: 'font-awesome/fa-database',
-    label: function () { return this.name || ('Get Lot Data' + (this.conn && this.conn !== 'main' ? ' · ' + this.conn : '')); },
-    paletteLabel: 'Get Lot Data',
+    label: function () { return this.name || ('取候选 LOT LIST' + (this.conn && this.conn !== 'main' ? ' · ' + this.conn : '')); },
+    paletteLabel: '取候选 LOT LIST',
     oneditprepare: function () {
       var $sel = $('#node-input-conn');
       var current = this.conn || 'main';

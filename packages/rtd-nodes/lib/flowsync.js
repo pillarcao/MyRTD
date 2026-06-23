@@ -3,7 +3,7 @@
 // 与库中规则比对，有变化则写回（version+1，回草稿）。解决「Node-RED 改完要手动同步」。
 
 const OP2TYPE = {
-  LIST: 'rtd-list', GET_LOT_DATA: 'rtd-get-lot-data', GET_DATA: 'rtd-get-data', DERIVE: 'rtd-derive',
+  GET_LOT_DATA: 'rtd-get-lot-data', GET_DATA: 'rtd-get-data', DERIVE: 'rtd-derive',
   FILTER: 'rtd-filter', GROUP: 'rtd-group', SORT: 'rtd-sort', SELECT: 'rtd-select', ACTION: 'rtd-action',
 };
 const TYPE2OP = Object.fromEntries(Object.entries(OP2TYPE).map(([k, v]) => [v, k]));

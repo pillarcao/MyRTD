@@ -7,7 +7,7 @@
 
 ## 1. 定位
 
-- 核心抽象：**算子 × 因子** 的可配置管道（`LIST/GET_LOT_DATA → DERIVE → FILTER → GROUP → SORT → SELECT → ACTION`）。
+- 核心抽象：**算子 × 因子** 的可配置管道（`GET_LOT_DATA(取候选) → GET_DATA(丰富) → DERIVE → FILTER → GROUP → SORT → SELECT → ACTION`）。
 - 规则**由业务人员在浏览器可视化配置**（Node-RED 编辑器 + 门户），决策**可解释、可追溯**。
 - 对标 IBM **SiView Standard RTD**；技术栈 **Node.js + Node-RED**（自定义 SiView 式领域节点）。
 - 旧 Java/Spring 实现已归档于 [`legacy-java/`](../legacy-java/)（对照与回归基准）。
@@ -56,7 +56,7 @@ packages/rtd-nodes/        node-red-contrib-rtd
     flowsync.js            Node-RED→规则 自动写回（flows:started 钩子）
     rule.js / candidate.js / comparisons.js
   nodes/                   10 个 Node-RED 节点（.js 运行时 + .html 编辑面板）
-    rtd-mes-in（派工入口）/ rtd-get-lot-data / rtd-list / rtd-derive /
+    rtd-mes-in（派工入口）/ rtd-get-lot-data（取候选 LOT LIST）/ rtd-get-data（取数据丰富）/ rtd-derive /
     rtd-filter / rtd-group / rtd-sort / rtd-select / rtd-action / rtd-result
     _engine.js             共享引擎单例 + 通用算子节点工厂 + admin 端点 + 写回钩子
 packages/portal/
@@ -95,7 +95,7 @@ docs/                      本系列文档
 
 ```
 请求(eqpId) → 派工入口: 建 msg.ctx + 初始化候选/追溯
-            → 取候选(LIST 或 Get Lot Data): 填 msg.candidates
+            → 取候选(取候选 LOT LIST / GET_LOT_DATA): 填 msg.candidates
             → DERIVE: 逐候选算因子
             → FILTER: 硬过滤(剔除,带原因)/软过滤(打标)
             → GROUP/SORT/SELECT: 分组/排序/截取

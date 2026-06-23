@@ -73,13 +73,14 @@ test('校验器：未注册因子被拦截', () => {
   e.close();
 });
 
-test('能力目录：9 算子 + 15 因子', () => {
+test('能力目录：8 算子 + 15 因子（LIST 已精简）', () => {
   const e = eng();
   const c = e.catalog();
-  assert.strictEqual(c.operators.length, 9);
+  assert.strictEqual(c.operators.length, 8);
   assert.strictEqual(c.factors.length, 15);
   assert.ok(c.operators.some((o) => o.op === 'GET_LOT_DATA'));
   assert.ok(c.operators.some((o) => o.op === 'GET_DATA'));
+  assert.ok(!c.operators.some((o) => o.op === 'LIST'));
   e.close();
 });
 
