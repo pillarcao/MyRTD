@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MyRTD · 实时派工门户</title>
+  <script src="/vendor/vue.global.prod.js"></script>
+  <style>
+    :root { --rtd-blue:#2c6fb3; --rtd-bg:#f4f6f9; --rtd-line:#e2e8f0; --rtd-ink:#1f2d3d; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif; color:var(--rtd-ink); background:var(--rtd-bg); }
+    .app { display:grid; grid-template-columns:auto 1fr; grid-template-rows:52px 1fr 30px; grid-template-areas:"header header" "side main" "side footer"; height:100vh; }
+    header { grid-area:header; background:var(--rtd-blue); color:#fff; display:flex; align-items:center; padding:0 16px; gap:14px; }
+    header .title { font-weight:600; font-size:16px; }
+    header .spacer { flex:1; }
+    header a, header .hi { color:#dbeafe; font-size:13px; text-decoration:none; }
+    header a:hover { color:#fff; text-decoration:underline; }
+    aside { grid-area:side; background:#1f2d3d; color:#cbd5e1; width:200px; transition:width .15s; overflow:hidden; }
+    aside.collapsed { width:52px; }
+    aside .nav { padding:8px 0; }
+    aside .nav div { padding:11px 18px; cursor:pointer; white-space:nowrap; font-size:14px; display:flex; gap:10px; align-items:center; }
+    aside .nav div:hover { background:#2a3a4d; }
+    aside .nav div.active { background:var(--rtd-blue); color:#fff; }
+    main { grid-area:main; padding:18px 22px; overflow:auto; }
+    footer { grid-area:footer; background:#eef1f5; border-top:1px solid var(--rtd-line); font-size:12px; color:#64748b; display:flex; align-items:center; padding:0 16px; gap:18px; }
+    h2 { margin:0 0 14px; font-size:18px; }
+    .card { background:#fff; border:1px solid var(--rtd-line); border-radius:8px; padding:16px; margin-bottom:16px; }
+    .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    button { background:var(--rtd-blue); color:#fff; border:0; border-radius:6px; padding:7px 14px; cursor:pointer; font-size:13px; }
+    button.ghost { background:#fff; color:var(--rtd-blue); border:1px solid var(--rtd-blue); }
+    button.warn { background:#b45309; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    input,select,textarea { border:1px solid #cbd5e1; border-radius:6px; padding:6px 9px; font-size:13px; font-family:inherit; }
+    textarea { font-family:ui-monospace,Menlo,monospace; width:100%; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--rtd-line); }
+    th { color:#64748b; font-weight:600; background:#fafbfc; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600; }
+    .b-DRAFT{background:#e2e8f0;color:#475569} .b-READY_FOR_RELEASE{background:#fde68a;color:#92400e}
+    .b-RELEASED{background:#bfdbfe;color:#1e40af} .b-DEPLOYED{background:#bbf7d0;color:#166534}
+    .tag { display:inline-block; background:#fee2e2; color:#b91c1c; border-radius:4px; padding:1px 6px; font-size:11px; margin-right:4px; }
+    .tag.soft { background:#fef3c7; color:#92400e; }
+    .pill { font-family:ui-monospace,monospace; font-size:12px; color:#475569; }
+    .step { display:inline-block; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; padding:3px 8px; margin:2px; font-size:12px; }
+    .muted { color:#94a3b8; font-size:12px; }
+    .err { color:#b91c1c; font-size:12.5px; }
+    .ok { color:#166534; }
+    .explain { font-size:12px; color:#475569; margin:2px 0; }
+    .candrow { border-left:3px solid var(--rtd-blue); padding:8px 12px; margin:6px 0; background:#f8fafc; border-radius:0 6px 6px 0; }
+    .candrow.filtered { border-left-color:#ef4444; background:#fef2f2; }
+    code.k { background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px; }
+    .b-READY_FOR_RELEASE{background:#fde68a;color:#92400e}
+    .rules-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+    .toolbar { gap:8px; margin-bottom:6px; padding-bottom:12px; border-bottom:1px solid var(--rtd-line); }
+    .toolbar button { min-width:66px; }
+    button.link { background:none; color:var(--rtd-blue); padding:6px 8px; }
+    .rules-table tbody tr { cursor:pointer; }
+    .rules-table tbody tr:hover { background:#f1f5fb; }
+    .rules-table tbody tr.sel { background:#eaf2fb; }
+    .rowacts { white-space:nowrap; text-align:right; position:relative; opacity:0; transition:opacity .1s; }
+    .rules-table tbody tr:hover .rowacts { opacity:1; }
+    .rowacts > span { cursor:pointer; margin:0 5px; color:#64748b; font-size:15px; }
+    .rowacts > span:hover { color:var(--rtd-blue); }
+    .rowmenu { position:absolute; right:4px; top:24px; background:#fff; border:1px solid var(--rtd-line); border-radius:6px; box-shadow:0 6px 18px rgba(0,0,0,.14); z-index:30; min-width:180px; text-align:left; }
+    .rowmenu div { padding:8px 12px; cursor:pointer; font-size:13px; color:var(--rtd-ink); }
+    .rowmenu div:hover { background:#f1f5fb; }
+    .rowmenu .danger { color:#b91c1c; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="app">
+    <header>
+      <span style="cursor:pointer" @click="collapsed=!collapsed">☰</span>
+      <span class="title">MyRTD · 实时派工门户</span>
+      <span class="muted" style="color:#bfdbfe">Node-RED 引擎</span>
+      <span class="spacer"></span>
+      <a :href="nodeRed" target="_blank">🔧 规则编辑器 (Node-RED)</a>
+      <select v-model="lang" style="height:26px"><option value="zh">中文</option><option value="en">EN</option></select>
+      <span class="hi">👤 admin</span>
+    </header>
+
+    <aside :class="{collapsed}">
+      <div class="nav">
+        <div v-for="n in navs" :key="n.id" :class="{active:view===n.id}" @click="go(n.id)">
+          <span>{{n.icon}}</span><span v-show="!collapsed">{{n.label}}</span>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <!-- 派工看板 -->
+      <section v-if="view==='board'">
+        <h2>派工看板</h2>
+        <div class="card">
+          <div class="row">
+            <label>设备</label>
+            <select v-model="board.eqp">
+              <option v-for="e in equipment" :value="e.eq_id">{{e.eq_id}} ({{e.area}}) → {{e.ruleId||'未绑定'}}</option>
+            </select>
+            <button @click="dispatch">触发派工</button>
+            <span class="muted">按设备路由：路由键是设备 ID，不经 area</span>
+          </div>
+        </div>
+        <div v-if="board.trace" class="card">
+          <div class="row" style="justify-content:space-between">
+            <div><b>规则：</b><code class="k">{{board.trace.ruleId}}</code>
+              <b style="margin-left:14px">推荐：</b>
+              <span class="ok" style="font-weight:600">{{board.trace.recommended ? board.trace.recommended.lotId : '无可行候选'}}</span></div>
+            <div class="muted">decision {{board.trace.decisionId && board.trace.decisionId.slice(0,8)}}</div>
+          </div>
+          <div style="margin:10px 0">
+            <span class="muted">管道流转：</span>
+            <span v-for="s in board.trace.steps" class="step">{{s.op}} {{s.inputCount}}→{{s.outputCount}}<span class="muted"> {{s.elapsedMs}}ms</span></span>
+          </div>
+          <h4>推荐候选（按名次）</h4>
+          <div v-for="c in board.trace.candidates" class="candrow">
+            <b>#{{c.rank}} {{c.lotId}}</b>
+            <span v-for="t in c.tags" class="tag soft">{{t}}</span>
+            <div v-for="ex in c.factorExplains" class="explain">· {{ex}}</div>
+          </div>
+          <template v-if="board.trace.filtered && board.trace.filtered.length">
+            <h4>被硬过滤剔除（可拔查原因）</h4>
+            <div v-for="c in board.trace.filtered" class="candrow filtered">
+              <b>✗ {{c.lotId}}</b>
+              <span v-for="t in c.tags" class="tag">{{t}}</span>
+              <div v-for="ex in c.factorExplains" class="explain">· {{ex}}</div>
+            </div>
+          </template>
+        </div>
+        <div v-if="board.err" class="err card">{{board.err}}</div>
+      </section>
+
+      <!-- 规则管理 + 生命周期 -->
+      <section v-if="view==='rules'">
+        <div class="card">
+          <div class="rules-head">
+            <h2 style="margin:0">Rules Edit · 规则管理</h2>
+            <div class="row">
+              <label class="muted" style="cursor:pointer"><input type="checkbox" v-model="autoRefresh" @change="toggleAuto"> Auto Refresh</label>
+              <input v-model="search" placeholder="🔍 搜索规则名…" style="width:230px">
+            </div>
+          </div>
+          <div class="toolbar row">
+            <button @click="newRule">New</button>
+            <button class="ghost" :disabled="selCount!==1" @click="editSelected">Edit</button>
+            <button class="ghost" :disabled="selCount!==1" @click="viewSelected">View</button>
+            <button class="ghost" :disabled="selCount===0" @click="bulk('unlock')">Unlock</button>
+            <button class="ghost" :disabled="selCount===0" @click="bulk('ready')">Ready</button>
+            <button class="ghost" :disabled="selCount===0" @click="deleteSelected">Delete</button>
+            <button class="link" @click="refresh">⟳ Refresh</button>
+          </div>
+          <table class="rules-table">
+            <thead><tr>
+              <th style="width:30px"><input type="checkbox" :checked="allChecked" @change="toggleAll"></th>
+              <th>Flows ⇅</th><th>Type</th><th>Function Code</th><th>Status</th>
+              <th>Locked by</th><th>Locked Time</th><th>Template</th><th style="width:150px"></th>
+            </tr></thead>
+            <tbody>
+              <tr v-for="r in filteredRules" :key="r.id" :class="{sel:isSel(r.id)}" @click="selectOnly(r.id)">
+                <td @click.stop><input type="checkbox" :checked="isSel(r.id)" @change="toggleSel(r.id)"></td>
+                <td>{{r.id}}<span v-if="r.locked_by" title="已锁定"> 🔒</span></td>
+                <td>{{r.type}}</td>
+                <td>{{r.function_code}}</td>
+                <td><span class="badge" :class="'b-'+r.status">{{r.siviewStatus}}</span></td>
+                <td>{{r.locked_by||''}}</td>
+                <td class="muted">{{(r.updated_at||'').slice(0,19)}}</td>
+                <td>{{r.isTemplate?'Yes':'No'}}</td>
+                <td class="rowacts" @click.stop>
+                  <span @click="copyRule(r)" title="复制">⧉</span>
+                  <span @click="editRule(r)" title="编辑">✎</span>
+                  <span @click="viewRule(r)" title="查看">👁</span>
+                  <span @click="toggleLock(r)" :title="r.locked_by?'解锁':'锁定'">{{r.locked_by?'🔓':'🔒'}}</span>
+                  <span @click="toggleRowMenu(r.id)" title="更多">⋯</span>
+                  <div v-if="rowMenu===r.id" class="rowmenu">
+                    <div @click="rowLife(r,'ready')">提交评审 (Ready)</div>
+                    <div @click="rowLife(r,'release')">发布 (Release)</div>
+                    <div @click="rowLife(r,'deploy')">部署 (Deploy)</div>
+                    <div @click="rowLife(r,'revise')">改 (Revise)</div>
+                    <div @click="noderFor(r)">在 Node-RED 编辑</div>
+                    <div @click="bindFor(r)">绑定到设备…</div>
+                    <div class="danger" @click="deleteRule(r)">删除</div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div v-if="editor.id" class="card">
+          <div class="row" style="justify-content:space-between">
+            <h3 style="margin:0">{{editor.view?'查看规则':'编辑规则'}} <code class="k">{{editor.id}}</code></h3>
+            <div class="row" style="gap:6px">
+              <button class="ghost" @click="openInNodeRed">🔧 在 Node-RED 编辑此规则</button>
+              <button class="ghost" @click="syncFromNodeRed">⬇ 从 Node-RED 同步回</button>
+              <button class="ghost" @click="editor.id=''">✕ 关闭</button>
+            </div>
+          </div>
+          <div class="row"><label>名称</label><input v-model="editor.name" :readonly="editor.view" style="flex:1"></div>
+          <p class="muted">管道 pipeline（JSON）。算子：{{catalog.operators.map(o=>o.op).join(' / ')}}</p>
+          <textarea v-model="editor.pipelineText" :readonly="editor.view" rows="14"></textarea>
+          <div class="row" style="margin-top:10px">
+            <button class="ghost" @click="validateRule">校验</button>
+            <input v-model="editor.runEqp" placeholder="试跑设备，如 SCANNER-03" style="width:170px">
+            <button class="ghost" @click="runRule">试跑预览</button>
+            <button v-if="!editor.view" @click="saveRule">保存（即生效）</button>
+          </div>
+          <div v-if="editor.validation" style="margin-top:10px">
+            <div v-for="e in editor.validation.errors" class="err">✗ {{e}}</div>
+            <div v-for="w in editor.validation.warnings" class="muted">⚠ {{w}}</div>
+            <div v-if="editor.validation.valid && !editor.validation.warnings.length" class="ok">✓ 校验通过</div>
+          </div>
+          <div v-if="editor.runTrace" style="margin-top:10px">
+            <h4>试跑结果（不落库）· 推荐 {{editor.runTrace.candidates[0] ? editor.runTrace.candidates[0].lotId : '∅'}}</h4>
+            <div><span v-for="s in editor.runTrace.steps" class="step">{{s.op}} {{s.inputCount}}→{{s.outputCount}} {{s.elapsedMs}}ms</span></div>
+            <div v-for="c in editor.runTrace.candidates" class="candrow"><b>#{{c.rank}} {{c.lotId}}</b>
+              <span v-for="t in c.tags" class="tag soft">{{t}}</span>
+              <div v-for="ex in c.factorExplains" class="explain">· {{ex}}</div></div>
+          </div>
+          <div v-if="editor.err" class="err" style="margin-top:8px">{{editor.err}}</div>
+        </div>
+      </section>
+
+      <!-- 设备绑定 -->
+      <section v-if="view==='bind'">
+        <h2>设备 ↔ 规则绑定（派工路由的唯一依据，不看 area）</h2>
+        <div class="card">
+          <table>
+            <thead><tr><th>设备</th><th>区</th><th>状态</th><th>当前绑定规则</th></tr></thead>
+            <tbody><tr v-for="e in equipment" :key="e.eq_id">
+              <td><code class="k">{{e.eq_id}}</code></td><td>{{e.area}}</td><td>{{e.state}}</td>
+              <td><span v-if="e.ruleId" class="ok">{{e.ruleId}}</span><span v-else class="muted">未绑定</span></td>
+            </tr></tbody>
+          </table>
+          <div class="row" style="margin-top:12px">
+            <label>设备</label>
+            <select v-model="bind.eqp"><option v-for="e in equipment" :value="e.eq_id">{{e.eq_id}}</option></select>
+            <label>规则</label>
+            <select v-model="bind.rule"><option v-for="r in rules" :value="r.id">{{r.id}} ({{r.statusLabel}})</option></select>
+            <button @click="saveBinding">绑定</button>
+          </div>
+          <div v-if="bind.msg" class="ok" style="margin-top:8px">{{bind.msg}}</div>
+        </div>
+      </section>
+
+      <!-- MES 接入 -->
+      <section v-if="view==='mes'">
+        <h2>MES 接入（旧系统对接）</h2>
+        <div class="card">
+          <div class="row">
+            <label>MES 产品</label>
+            <select v-model="mes.product"><option v-for="p in mesProducts" :value="p">{{p}}</option></select>
+            <input v-model="mes.eqp" placeholder="设备，如 WV-CMP-01" style="width:170px">
+            <button class="ghost" @click="mesPreview">预览原生选货→RTD 规则</button>
+            <button @click="mesDispatch">经 MES 派工</button>
+          </div>
+        </div>
+        <div v-if="mes.preview" class="card">
+          <b>原生选货码：</b><code class="k">{{mes.preview.nativeSortRules.join(' → ')}}</code>
+          <div v-for="w in mes.preview.warnings" class="muted">⚠ {{w}}</div>
+          <p class="muted">翻译为 RTD SORT 键：</p>
+          <pre style="font-size:12px;overflow:auto">{{JSON.stringify(mes.preview.rule.pipeline.find(s=>s.op==='SORT').config.keys,null,1)}}</pre>
+        </div>
+        <div v-if="mes.trace" class="card">
+          <b>规则：</b><code class="k">{{mes.trace.ruleId}}</code> · <b>推荐：</b><span class="ok">{{mes.trace.recommended?mes.trace.recommended.lotId:'∅'}}</span>
+          <div style="margin:8px 0"><span v-for="s in mes.trace.steps" class="step">{{s.op}} {{s.inputCount}}→{{s.outputCount}}</span></div>
+          <div v-for="c in mes.trace.candidates" class="candrow"><b>#{{c.rank}} {{c.lotId}}</b><div v-for="ex in c.factorExplains" class="explain">· {{ex}}</div></div>
+          <template v-if="mes.trace.filtered.length"><h4>剔除（{{mes.trace.filtered.length}}）</h4>
+            <div v-for="c in mes.trace.filtered" class="candrow filtered"><b>✗ {{c.lotId}}</b><span v-for="t in c.tags" class="tag">{{t}}</span><div v-for="ex in c.factorExplains" class="explain">· {{ex}}</div></div></template>
+        </div>
+        <div v-if="mes.err" class="err card">{{mes.err}}</div>
+      </section>
+
+      <!-- 决策追溯 -->
+      <section v-if="view==='trace'">
+        <h2>决策追溯历史</h2>
+        <div class="card">
+          <table><thead><tr><th>时间</th><th>设备</th><th>规则</th><th>选中</th><th></th></tr></thead>
+          <tbody><tr v-for="t in traces" :key="t.decision_id">
+            <td class="muted">{{(t.ts||'').slice(0,19)}}</td><td>{{t.eq_id}}</td><td><code class="k">{{t.rule_id}}</code></td>
+            <td class="ok">{{t.chosen_lot_id}}</td><td><button class="ghost" @click="openTrace(t.decision_id)">展开</button></td>
+          </tr></tbody></table>
+        </div>
+        <div v-if="traceDetail" class="card">
+          <h4>{{traceDetail.eq_id}} / {{traceDetail.rule_id}}</h4>
+          <div><span v-for="s in traceDetail.steps" class="step">{{s.op}} {{s.inputCount}}→{{s.outputCount}}</span></div>
+          <div v-for="c in traceDetail.candidates" class="candrow"><b>#{{c.rank}} {{c.lotId}}</b><div v-for="ex in c.factorExplains" class="explain">· {{ex}}</div></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>SiView Real Time Dispatching · Node-RED 重写版</span>
+      <span class="spacer" style="flex:1"></span>
+      <span>算子 {{catalog.operators.length}} · 因子 {{catalog.factors.length}}</span>
+    </footer>
+  </div>
+</div>
+
+<script>
+const { createApp } = Vue;
+const api = async (m, u, body) => {
+  const r = await fetch(u, { method:m, headers:{'Content-Type':'application/json'}, body: body?JSON.stringify(body):undefined });
+  const j = await r.json().catch(()=>({}));
+  if (!r.ok) throw new Error(j.error || (j.validation ? '校验未通过' : r.statusText));
+  return j;
+};
+createApp({
+  data(){ return {
+    collapsed:false, lang:'zh', view:'board', nodeRed:'http://localhost:1880/',
+    navs:[{id:'board',icon:'📋',label:'派工看板'},{id:'rules',icon:'⚙️',label:'规则管理'},{id:'bind',icon:'🔗',label:'设备绑定'},{id:'mes',icon:'🔌',label:'MES 接入'},{id:'trace',icon:'🔎',label:'决策追溯'}],
+    catalog:{operators:[],factors:[]}, equipment:[], rules:[], mesProducts:[], traces:[], traceDetail:null,
+    board:{eqp:'SCANNER-03', trace:null, err:''},
+    editor:{id:'', name:'', pipelineText:'', runEqp:'', validation:null, runTrace:null, err:'', view:false},
+    bind:{eqp:'',rule:'',msg:''},
+    mes:{product:'',eqp:'WV-CMP-01',preview:null,trace:null,err:''},
+    search:'', autoRefresh:false, autoTimer:null, sel:{}, rowMenu:null,
+  };},
+  computed:{
+    selCount(){ return Object.values(this.sel).filter(Boolean).length; },
+    selIds(){ return Object.keys(this.sel).filter(id=>this.sel[id]); },
+    filteredRules(){ const q=this.search.trim().toLowerCase(); return q? this.rules.filter(r=>(r.id+' '+(r.name||'')).toLowerCase().includes(q)) : this.rules; },
+    allChecked(){ const f=this.filteredRules; return f.length>0 && f.every(r=>this.sel[r.id]); },
+  },
+  async mounted(){
+    this.catalog = await api('GET','/api/catalog');
+    await this.loadAll();
+    this.mesProducts = await api('GET','/api/mes/products'); this.mes.product = this.mesProducts[0]||'';
+  },
+  methods:{
+    go(v){ this.view=v; this.rowMenu=null; if(v==='trace') this.loadTraces(); },
+    async loadAll(){ this.equipment = await api('GET','/api/equipment'); this.rules = await api('GET','/api/rules'); },
+    async refresh(){ await this.loadAll(); },
+    toggleAuto(){ if(this.autoRefresh){ this.autoTimer=setInterval(()=>this.loadAll(),5000); } else { clearInterval(this.autoTimer); this.autoTimer=null; } },
+    // 选择
+    isSel(id){ return !!this.sel[id]; },
+    toggleSel(id){ this.sel={...this.sel,[id]:!this.sel[id]}; },
+    selectOnly(id){ this.sel={[id]:true}; this.rowMenu=null; },
+    toggleAll(){ const all=this.allChecked; const s={}; if(!all) this.filteredRules.forEach(r=>s[r.id]=true); this.sel=s; },
+    // 工具栏（作用于选中行）
+    editSelected(){ this.editRuleById(this.selIds[0]); },
+    viewSelected(){ this.viewRuleById(this.selIds[0]); },
+    async deleteSelected(){ if(!confirm('删除选中的 '+this.selCount+' 条规则？')) return; for(const id of this.selIds){ await api('DELETE','/api/rules/'+id); } this.sel={}; await this.loadAll(); },
+    async bulk(action){ try{ for(const id of this.selIds){ if(action==='unlock') await api('POST','/api/rules/'+id+'/unlock'); else await api('POST','/api/rules/'+id+'/status',{action}); } await this.loadAll(); }catch(e){ alert(e.message); } },
+    // 行内操作
+    async copyRule(r){ const n=await api('POST','/api/rules/'+r.id+'/copy',{}); await this.loadAll(); this.rowMenu=null; alert('已复制为 '+n.id); },
+    editRule(r){ this.editRuleById(r.id); },
+    viewRule(r){ this.viewRuleById(r.id); },
+    async editRuleById(id){ await api('POST','/api/rules/'+id+'/lock',{by:'admin'}); await this.loadAll(); await this.openRule(id,false); this.rowMenu=null; },
+    async viewRuleById(id){ await this.openRule(id,true); this.rowMenu=null; },
+    async toggleLock(r){ await api('POST','/api/rules/'+r.id+(r.locked_by?'/unlock':'/lock'),{by:'admin'}); await this.loadAll(); this.rowMenu=null; },
+    toggleRowMenu(id){ this.rowMenu = this.rowMenu===id? null : id; },
+    async rowLife(r,action){ try{ await api('POST','/api/rules/'+r.id+'/status',{action}); await this.loadAll(); }catch(e){ alert(e.message); } this.rowMenu=null; },
+    async noderFor(r){ this.rowMenu=null; try{ const x=await api('POST','/api/rules/'+r.id+'/nodered',{}); window.open(x.url,'_blank'); }catch(e){ alert(e.message); } },
+    bindFor(r){ this.rowMenu=null; this.bind.rule=r.id; this.go('bind'); },
+    async deleteRule(r){ this.rowMenu=null; if(!confirm('删除规则 '+r.id+'？')) return; await api('DELETE','/api/rules/'+r.id); await this.loadAll(); },
+    async dispatch(){ this.board.err=''; this.board.trace=null;
+      try{ this.board.trace = await api('POST','/api/dispatch/'+this.board.eqp,{}); }catch(e){ this.board.err=e.message; } },
+    async toggle(r){ await api('POST','/api/rules/'+r.id+'/enabled',{enabled:!r.enabled}); await this.loadAll(); },
+    async life(r,action){ try{ await api('POST','/api/rules/'+r.id+'/status',{action}); await this.loadAll(); }catch(e){ alert(e.message); } },
+    async openRule(id,view){ const r = await api('GET','/api/rules/'+id);
+      this.editor={id:r.id,name:r.name||r.id,pipelineText:JSON.stringify(r.pipeline,null,2),runEqp:'',validation:null,runTrace:null,err:'',view:!!view}; },
+    newRule(){ const id=prompt('新规则 id（如 etch-default）'); if(!id) return;
+      this.editor={id,name:id,
+      pipelineText:JSON.stringify([{op:'LIST',wipStates:['WAITING']},{op:'DERIVE',factors:['fifo_time']},{op:'SORT',mode:'keys',keys:[{factor:'fifo_time',dir:'desc',order:1}]},{op:'SELECT',mode:'TOP_N',n:5},{op:'ACTION',type:'RECOMMEND'}],null,2),
+      runEqp:'',validation:null,runTrace:null,err:'',view:false}; },
+    parsePipeline(){ return JSON.parse(this.editor.pipelineText); },
+    async validateRule(){ this.editor.err=''; try{ this.editor.validation = await api('POST','/api/rules/validate',{pipeline:this.parsePipeline()}); }catch(e){ this.editor.err=e.message; } },
+    async runRule(){ this.editor.err=''; this.editor.runTrace=null;
+      if(!this.editor.runEqp){ this.editor.err='请填试跑设备'; return; }
+      try{ await this.saveDraftSilently(); this.editor.runTrace = await api('POST','/api/rules/'+this.editor.id+'/run',{eqpId:this.editor.runEqp}); }
+      catch(e){ this.editor.err=e.message; } },
+    async saveDraftSilently(){ await api('POST','/api/rules/'+this.editor.id,{name:this.editor.name,pipeline:this.parsePipeline()}); },
+    async saveRule(){ this.editor.err=''; try{ const r = await api('POST','/api/rules/'+this.editor.id,{name:this.editor.name,pipeline:this.parsePipeline()});
+      this.editor.validation=r.validation; await this.loadAll(); alert('已保存 v'+r.version+'（状态回到草稿，即生效）'); }
+      catch(e){ this.editor.err=e.message; } },
+    async saveBinding(){ this.bind.msg=''; try{ await api('POST','/api/bindings',{eqp_id:this.bind.eqp,rule_id:this.bind.rule}); this.bind.msg='已绑定 '+this.bind.eqp+' → '+this.bind.rule; await this.loadAll(); }catch(e){ alert(e.message); } },
+    async openInNodeRed(){ this.editor.err='';
+      try{ let pipeline; try{ pipeline=this.parsePipeline(); }catch(e){ this.editor.err='pipeline JSON 解析失败，无法生成 flow'; return; }
+        const r = await api('POST','/api/rules/'+this.editor.id+'/nodered',{pipeline});
+        window.open(r.url,'_blank'); }
+      catch(e){ this.editor.err=e.message; } },
+    async syncFromNodeRed(){ this.editor.err='';
+      try{ const r = await api('POST','/api/rules/'+this.editor.id+'/sync-from-nodered');
+        this.editor.pipelineText = JSON.stringify(r.pipeline,null,2); this.editor.validation = r.validation;
+        await this.loadAll(); alert('已从 Node-RED 同步回规则（version+1，回到草稿）'); }
+      catch(e){ this.editor.err=e.message; } },
+    async mesPreview(){ this.mes.err=''; this.mes.preview=null; try{ this.mes.preview = await api('GET','/api/mes/'+this.mes.product+'/equipment/'+this.mes.eqp+'/rule'); }catch(e){ this.mes.err=e.message; } },
+    async mesDispatch(){ this.mes.err=''; this.mes.trace=null; try{ this.mes.trace = await api('POST','/api/mes/'+this.mes.product+'/dispatch/'+this.mes.eqp,{}); }catch(e){ this.mes.err=e.message; } },
+    async loadTraces(){ this.traces = await api('GET','/api/traces'); },
+    async openTrace(id){ this.traceDetail = await api('GET','/api/traces/'+id); },
+  }
+}).mount('#app');
+</script>
+</body>
+</html>

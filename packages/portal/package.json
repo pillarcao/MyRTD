@@ -1,0 +1,14 @@
+{
+  "name": "rtd-portal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MyRTD 门户：派工看板 · 规则生命周期 · Run Rules 试跑 · 决策追溯",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "node-red-contrib-rtd": "*"
+  }
+}

@@ -1,0 +1,19 @@
+<script type="text/javascript">
+  RED.nodes.registerType('rtd-action', {
+    category: 'RTD', color: '#7FC97F',
+    defaults: { name: { value: '' }, cfg: { value: '{"type":"RECOMMEND"}' } },
+    inputs: 1, outputs: 1, icon: 'font-awesome/fa-paper-plane',
+    label: function () { return this.name || '动作 ACTION'; },
+    paletteLabel: '动作 ACTION'
+  });
+</script>
+<script type="text/html" data-template-name="rtd-action">
+  <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> 名称</label>
+    <input type="text" id="node-input-name" placeholder="名称"></div>
+  <div class="form-row"><label for="node-input-cfg"><i class="fa fa-cog"></i> 配置(JSON)</label></div>
+  <div class="form-row"><textarea id="node-input-cfg" rows="5" style="width:100%;font-family:monospace"></textarea></div>
+  <div class="form-tips">RECOMMEND=仅排序建议(人工确认，安全默认)；AUTO=自动派 Top-1。</div>
+</script>
+<script type="text/html" data-help-name="rtd-action">
+  <p><code>{"type":"RECOMMEND"}</code> 或 <code>{"type":"AUTO","auto":{"confidenceGuard":true}}</code></p>
+</script>

@@ -1,0 +1,87 @@
+'use strict';
+// 门户 ↔ Node-RED 打通：把一条规则(rtd_rule 的 pipeline) 生成为该规则【专属】的 Node-RED flow（tab），
+// 并能从 Node-RED 把可视化编辑后的 flow 回读为 pipeline。解决「门户规则」与「Node-RED flow」两套存储割裂。
+
+const NR = process.env.NODE_RED_URL || 'http://localhost:1880';
+
+const OP2TYPE = {
+  LIST: 'rtd-list', DERIVE: 'rtd-derive', FILTER: 'rtd-filter', GROUP: 'rtd-group',
+  SORT: 'rtd-sort', SELECT: 'rtd-select', ACTION: 'rtd-action',
+};
+const TYPE2OP = Object.fromEntries(Object.entries(OP2TYPE).map(([k, v]) => [v, k]));
+
+const tabIdFor = (ruleId) => 'rtdrule_' + String(ruleId).replace(/[^a-zA-Z0-9]/g, '_');
+
+async function getFlows() {
+  let r;
+  try { r = await fetch(NR + '/flows'); } catch { throw new Error(`无法连接 Node-RED (${NR})，请确认其已启动`); }
+  if (!r.ok) throw new Error('读取 Node-RED flows 失败: ' + r.status);
+  const j = await r.json();
+  return Array.isArray(j) ? j : (j.flows || []); // 兼容 v1 数组 / v2 {flows}
+}
+
+async function setFlows(arr) {
+  const r = await fetch(NR + '/flows', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Node-RED-Deployment-Type': 'full' },
+    body: JSON.stringify(arr),
+  });
+  if (!r.ok) throw new Error('部署到 Node-RED 失败: ' + r.status);
+  return r.json().catch(() => ({}));
+}
+
+// pipeline(原始节点 [{op, ...fields}]) → Node-RED flow 节点（tab + http-in + mes-in + 各算子 + result + response）
+function genNodes(tabId, ruleId, pipeline) {
+  const nodes = [{ id: tabId, type: 'tab', label: ruleId, info: `rtd-rule:${ruleId}` }];
+  const idOf = (s) => `${tabId}_${s}`;
+  const httpIn = idOf('in'); const mesIn = idOf('mes'); const resId = idOf('res'); const respId = idOf('resp');
+  const opIds = pipeline.map((_, i) => idOf('op' + i));
+  let x = 150; let y = 80; const step = 64;
+
+  nodes.push({ id: httpIn, type: 'http in', z: tabId, name: '', url: `/rule/${ruleId}/dispatch/:eqpId`, method: 'post', upload: false, x, y, wires: [[mesIn]] }); y += step;
+  nodes.push({ id: mesIn, type: 'rtd-mes-in', z: tabId, name: '', eqpId: '', product: '', x, y, wires: [[opIds[0] || resId]] }); y += step;
+  pipeline.forEach((node, i) => {
+    const type = OP2TYPE[node.op];
+    if (!type) return;
+    const { op, ...cfg } = node;
+    nodes.push({ id: opIds[i], type, z: tabId, name: '', cfg: JSON.stringify(cfg), x, y, wires: [[opIds[i + 1] || resId]] });
+    y += step;
+  });
+  nodes.push({ id: resId, type: 'rtd-result', z: tabId, name: '', ruleId, persist: false, x, y, wires: [[respId]] }); y += step;
+  nodes.push({ id: respId, type: 'http response', z: tabId, name: '', statusCode: '', headers: {}, x: x + 200, y: y - step, wires: [] });
+  return nodes;
+}
+
+// 生成/更新该规则的专属 flow 并部署，返回可直接打开该 tab 的深链
+async function deployRuleFlow(ruleId, pipeline) {
+  const tabId = tabIdFor(ruleId);
+  const flows = await getFlows();
+  const kept = flows.filter((n) => n.id !== tabId && n.z !== tabId); // 去掉该规则旧 flow，保留其它
+  await setFlows(kept.concat(genNodes(tabId, ruleId, pipeline)));
+  return { flowId: tabId, url: `${NR}/#flow/${tabId}` };
+}
+
+// 从 Node-RED 回读该规则 flow → pipeline（沿 mes-in 的连线依次收集算子节点的 cfg）
+async function readRuleFlow(ruleId) {
+  const tabId = tabIdFor(ruleId);
+  const flows = await getFlows();
+  const nodes = flows.filter((n) => n.z === tabId);
+  if (nodes.length === 0) return null;
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  let cur = nodes.find((n) => n.type === 'rtd-mes-in');
+  const pipeline = [];
+  const seen = new Set();
+  while (cur && !seen.has(cur.id)) {
+    seen.add(cur.id);
+    if (TYPE2OP[cur.type]) {
+      let cfg = {};
+      try { cfg = cur.cfg ? JSON.parse(cur.cfg) : {}; } catch { /* 保留空配置 */ }
+      pipeline.push({ op: TYPE2OP[cur.type], ...cfg });
+    }
+    const next = cur.wires && cur.wires[0] && cur.wires[0][0];
+    cur = next ? byId.get(next) : null;
+  }
+  return pipeline;
+}
+
+module.exports = { deployRuleFlow, readRuleFlow, tabIdFor, NR };

@@ -1,0 +1,19 @@
+<script type="text/javascript">
+  RED.nodes.registerType('rtd-select', {
+    category: 'RTD', color: '#7FB3D5',
+    defaults: { name: { value: '' }, cfg: { value: '{"mode":"TOP_N","n":5}' } },
+    inputs: 1, outputs: 1, icon: 'font-awesome/fa-check',
+    label: function () { return this.name || '选取 SELECT'; },
+    paletteLabel: '选取 SELECT'
+  });
+</script>
+<script type="text/html" data-template-name="rtd-select">
+  <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> 名称</label>
+    <input type="text" id="node-input-name" placeholder="名称"></div>
+  <div class="form-row"><label for="node-input-cfg"><i class="fa fa-cog"></i> 配置(JSON)</label></div>
+  <div class="form-row"><textarea id="node-input-cfg" rows="5" style="width:100%;font-family:monospace"></textarea></div>
+  <div class="form-tips">TOP_N=取前 N（单 lot）；FILL_BATCH=凑满一批（配合 GROUP）。</div>
+</script>
+<script type="text/html" data-help-name="rtd-select">
+  <p><code>{"mode":"TOP_N","n":5}</code></p>
+</script>

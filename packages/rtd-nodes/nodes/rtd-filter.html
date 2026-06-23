@@ -1,0 +1,19 @@
+<script type="text/javascript">
+  RED.nodes.registerType('rtd-filter', {
+    category: 'RTD', color: '#7FB3D5',
+    defaults: { name: { value: '' }, cfg: { value: '{"rules":[{"factor":"mask_match","mode":"soft","tag":"UNMATCHED"}]}' } },
+    inputs: 1, outputs: 1, icon: 'font-awesome/fa-filter',
+    label: function () { return this.name || '过滤 FILTER'; },
+    paletteLabel: '过滤 FILTER'
+  });
+</script>
+<script type="text/html" data-template-name="rtd-filter">
+  <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> 名称</label>
+    <input type="text" id="node-input-name" placeholder="名称"></div>
+  <div class="form-row"><label for="node-input-cfg"><i class="fa fa-cog"></i> 配置(JSON)</label></div>
+  <div class="form-row"><textarea id="node-input-cfg" rows="8" style="width:100%;font-family:monospace"></textarea></div>
+  <div class="form-tips">硬过滤(剔除) + 软过滤(打标)。rules[]{factor, mode:hard|soft, op, value, tag}。</div>
+</script>
+<script type="text/html" data-help-name="rtd-filter">
+  <p>hard=不满足即剔除（带原因进追溯）；soft=保留并打标。</p>
+</script>

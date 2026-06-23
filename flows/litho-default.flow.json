@@ -1,0 +1,15 @@
+[
+  { "id": "tab_rtd", "type": "tab", "label": "litho-default 派工规则", "disabled": false, "info": "光刻默认规则（绑定 SCANNER-03）：罩匹配优先 + Q-time 紧急度。HTTP: POST /dispatch/:eqpId" },
+
+  { "id": "http_in", "type": "http in", "z": "tab_rtd", "name": "MES 派工请求", "url": "/dispatch/:eqpId", "method": "post", "upload": false, "swaggerDoc": "", "x": 120, "y": 80, "wires": [["mes_in"]] },
+  { "id": "mes_in", "type": "rtd-mes-in", "z": "tab_rtd", "name": "", "eqpId": "", "x": 110, "y": 160, "wires": [["op_list"]] },
+  { "id": "op_list", "type": "rtd-list", "z": "tab_rtd", "name": "", "cfg": "{\"wipStates\":[\"WAITING\",\"RUNNABLE\"]}", "x": 110, "y": 220, "wires": [["op_derive"]] },
+  { "id": "op_derive", "type": "rtd-derive", "z": "tab_rtd", "name": "", "cfg": "{\"factors\":[\"q_time_urgency\",\"mask_match\"]}", "x": 110, "y": 280, "wires": [["op_filter"]] },
+  { "id": "op_filter", "type": "rtd-filter", "z": "tab_rtd", "name": "", "cfg": "{\"rules\":[{\"factor\":\"mask_match\",\"mode\":\"soft\",\"tag\":\"UNMATCHED\"}]}", "x": 110, "y": 340, "wires": [["op_group"]] },
+  { "id": "op_group", "type": "rtd-group", "z": "tab_rtd", "name": "", "cfg": "{\"by\":\"none\"}", "x": 110, "y": 400, "wires": [["op_sort"]] },
+  { "id": "op_sort", "type": "rtd-sort", "z": "tab_rtd", "name": "", "cfg": "{\"mode\":\"keys\",\"keys\":[{\"factor\":\"mask_match\",\"dir\":\"desc\",\"order\":1},{\"factor\":\"q_time_urgency\",\"dir\":\"desc\",\"order\":2}]}", "x": 110, "y": 460, "wires": [["op_select"]] },
+  { "id": "op_select", "type": "rtd-select", "z": "tab_rtd", "name": "", "cfg": "{\"mode\":\"TOP_N\",\"n\":5}", "x": 110, "y": 520, "wires": [["op_action"]] },
+  { "id": "op_action", "type": "rtd-action", "z": "tab_rtd", "name": "", "cfg": "{\"type\":\"RECOMMEND\"}", "x": 110, "y": 580, "wires": [["op_result"]] },
+  { "id": "op_result", "type": "rtd-result", "z": "tab_rtd", "name": "", "ruleId": "litho-default", "persist": true, "x": 110, "y": 640, "wires": [["http_resp"]] },
+  { "id": "http_resp", "type": "http response", "z": "tab_rtd", "name": "", "statusCode": "", "headers": {}, "x": 320, "y": 640, "wires": [] }
+]

@@ -1,0 +1,27 @@
+{
+  "name": "node-red-contrib-rtd",
+  "version": "0.1.0",
+  "description": "SiView 式 RTD 领域节点（算子）+ 因子注册表 + 校验/追溯 —— MyRTD 派工引擎",
+  "license": "MIT",
+  "keywords": [
+    "node-red",
+    "rtd",
+    "dispatching",
+    "semiconductor"
+  ],
+  "node-red": {
+    "version": ">=5.0.0",
+    "nodes": {
+      "rtd-mes-in": "nodes/rtd-mes-in.js",
+      "rtd-list": "nodes/rtd-list.js",
+      "rtd-derive": "nodes/rtd-derive.js",
+      "rtd-filter": "nodes/rtd-filter.js",
+      "rtd-group": "nodes/rtd-group.js",
+      "rtd-sort": "nodes/rtd-sort.js",
+      "rtd-select": "nodes/rtd-select.js",
+      "rtd-action": "nodes/rtd-action.js",
+      "rtd-result": "nodes/rtd-result.js"
+    }
+  },
+  "main": "lib/index.js"
+}

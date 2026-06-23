@@ -1,0 +1,19 @@
+<script type="text/javascript">
+  RED.nodes.registerType('rtd-derive', {
+    category: 'RTD', color: '#7FB3D5',
+    defaults: { name: { value: '' }, cfg: { value: '{"factors":["q_time_urgency","mask_match"]}' } },
+    inputs: 1, outputs: 1, icon: 'font-awesome/fa-calculator',
+    label: function () { return this.name || '计算因子 DERIVE'; },
+    paletteLabel: '计算因子 DERIVE'
+  });
+</script>
+<script type="text/html" data-template-name="rtd-derive">
+  <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> 名称</label>
+    <input type="text" id="node-input-name" placeholder="名称"></div>
+  <div class="form-row"><label for="node-input-cfg"><i class="fa fa-cog"></i> 配置(JSON)</label></div>
+  <div class="form-row"><textarea id="node-input-cfg" rows="6" style="width:100%;font-family:monospace"></textarea></div>
+  <div class="form-tips">为每个候选预计算因子并缓存，供下游 Filter/Sort 复用。键：factors[]（因子 key）。</div>
+</script>
+<script type="text/html" data-help-name="rtd-derive">
+  <p>计算并缓存因子值。<code>{"factors":["q_time_urgency","mask_match",...]}</code></p>
+</script>

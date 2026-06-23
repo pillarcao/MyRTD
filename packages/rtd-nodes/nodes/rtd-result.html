@@ -1,0 +1,22 @@
+<script type="text/javascript">
+  RED.nodes.registerType('rtd-result', {
+    category: 'RTD', color: '#58D68D',
+    defaults: { name: { value: '' }, ruleId: { value: '' }, persist: { value: false } },
+    inputs: 1, outputs: 1, icon: 'font-awesome/fa-flag-checkered',
+    label: function () { return this.name || '结果/追溯 RESULT'; },
+    paletteLabel: '结果/追溯 RESULT'
+  });
+</script>
+<script type="text/html" data-template-name="rtd-result">
+  <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> 名称</label>
+    <input type="text" id="node-input-name" placeholder="名称"></div>
+  <div class="form-row"><label for="node-input-ruleId"><i class="fa fa-bookmark"></i> 规则 ID</label>
+    <input type="text" id="node-input-ruleId" placeholder="本 flow 代表的规则 id，如 litho-default"></div>
+  <div class="form-row">
+    <label for="node-input-persist" style="width:auto"><input type="checkbox" id="node-input-persist" style="width:auto;vertical-align:top"> 落库到 decision_trace</label>
+  </div>
+  <div class="form-tips">汇总有序候选 + 决策追溯（含被硬过滤剔除的候选及原因）到 msg.payload。</div>
+</script>
+<script type="text/html" data-help-name="rtd-result">
+  <p>产出最终决策与可拔查追溯。勾选“落库”将写入 decision_trace 表。</p>
+</script>

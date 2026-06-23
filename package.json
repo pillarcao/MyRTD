@@ -1,0 +1,25 @@
+{
+  "name": "myrtd",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MyRTD — 半导体实时派工系统 (Node-RED 重写版)：自定义 SiView 式领域节点 + 门户 + 规则生命周期",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "seed": "node scripts/seed.js",
+    "node-red": "node-red --userDir runtime/node-red --settings runtime/node-red/settings.js",
+    "portal": "node packages/portal/server.js",
+    "dev": "npm run seed && concurrently -n node-red,portal -c blue,green \"npm:node-red\" \"npm:portal\"",
+    "test": "node --test packages/rtd-nodes/test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.9"
+  },
+  "dependencies": {
+    "node-red": "^5.0.0"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

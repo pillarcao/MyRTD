@@ -1,0 +1,22 @@
+<script type="text/javascript">
+  RED.nodes.registerType('rtd-mes-in', {
+    category: 'RTD', color: '#B3B3B3',
+    defaults: { name: { value: '' }, eqpId: { value: '' }, product: { value: '' } },
+    inputs: 1, outputs: 1, icon: 'font-awesome/fa-sign-in',
+    label: function () { return this.name || (this.eqpId ? '入口 ' + this.eqpId : 'MES 入口'); },
+    paletteLabel: 'MES 入口'
+  });
+</script>
+<script type="text/html" data-template-name="rtd-mes-in">
+  <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> 名称</label>
+    <input type="text" id="node-input-name" placeholder="名称"></div>
+  <div class="form-row"><label for="node-input-eqpId"><i class="fa fa-cogs"></i> 设备 ID</label>
+    <input type="text" id="node-input-eqpId" placeholder="留空则取 msg.eqpId"></div>
+  <div class="form-row"><label for="node-input-product"><i class="fa fa-plug"></i> MES 产品</label>
+    <input type="text" id="node-input-product" placeholder="留空=本地 lot 表；填 WaferView=经该 MES 取候选"></div>
+  <div class="form-tips">触发/入口：按设备建立决策上下文（msg.ctx），初始化候选集与追溯。填 MES 产品则候选来自该 MES 适配器快照。</div>
+</script>
+<script type="text/html" data-help-name="rtd-mes-in">
+  <p>派工入口。读取 <code>msg.eqpId</code>（或配置的设备 ID），建立 <code>msg.ctx</code> 决策上下文，
+  初始化 <code>msg.candidates=[]</code> 与 <code>msg.trace</code>。按设备路由，不经 area。</p>
+</script>

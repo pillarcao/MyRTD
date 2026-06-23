@@ -1,0 +1,19 @@
+<script type="text/javascript">
+  RED.nodes.registerType('rtd-sort', {
+    category: 'RTD', color: '#7FB3D5',
+    defaults: { name: { value: '' }, cfg: { value: '{"mode":"keys","keys":[{"factor":"q_time_urgency","dir":"desc","order":1}]}' } },
+    inputs: 1, outputs: 1, icon: 'font-awesome/fa-sort-amount-desc',
+    label: function () { return this.name || '排序 SORT'; },
+    paletteLabel: '排序 SORT'
+  });
+</script>
+<script type="text/html" data-template-name="rtd-sort">
+  <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> 名称</label>
+    <input type="text" id="node-input-name" placeholder="名称"></div>
+  <div class="form-row"><label for="node-input-cfg"><i class="fa fa-cog"></i> 配置(JSON)</label></div>
+  <div class="form-row"><textarea id="node-input-cfg" rows="8" style="width:100%;font-family:monospace"></textarea></div>
+  <div class="form-tips">keys=多级排序键；weighted=加权打分降序。排序后写入名次 rank。</div>
+</script>
+<script type="text/html" data-help-name="rtd-sort">
+  <p>多键：<code>keys[]{factor,dir,order}</code>；打分：<code>score[]{factor,weight,invert}</code>。</p>
+</script>
