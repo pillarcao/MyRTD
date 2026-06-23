@@ -9,6 +9,7 @@
   "scripts": {
     "seed": "node scripts/seed.js",
     "seed:force": "node scripts/seed.js --force",
+    "load-templates": "node scripts/load-templates.js",
     "node-red": "node-red --userDir runtime/node-red --settings runtime/node-red/settings.js",
     "portal": "node packages/portal/server.js",
     "dev": "npm run seed && concurrently -n node-red,portal -c blue,green \"npm:node-red\" \"npm:portal\"",

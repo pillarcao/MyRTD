@@ -22,10 +22,13 @@ for (const f of [dbPath, dbPath + '-wal', dbPath + '-shm']) {
   if (fs.existsSync(f)) fs.rmSync(f);
 }
 
+const { loadTemplates } = require('./templates');
+
 const db = new DatabaseSync(dbPath);
 db.exec('PRAGMA journal_mode = WAL;');
 db.exec(fs.readFileSync(path.join(dataDir, 'schema.sql'), 'utf8'));
 db.exec(fs.readFileSync(path.join(dataDir, 'seed.sql'), 'utf8'));
+loadTemplates(db); // data/templates/*.json → is_template 规则
 
 const counts = ['equipment', 'lot', 'reticle', 'rtd_rule', 'eqp_rule', 'wv_dsublot']
   .map((t) => `${t}=${db.prepare(`SELECT count(*) c FROM ${t}`).get().c}`)
