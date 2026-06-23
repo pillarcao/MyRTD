@@ -17,7 +17,7 @@ npm run seed         # 建库 data/rtd.sqlite + 灌演示数据
 npm run dev          # 同时起 Node-RED(:1880) 与 门户(:8087)
 ```
 
-- **门户**：<http://localhost:8087/> —— 派工看板 / 规则管理(生命周期) / 设备绑定 / MES 接入 / 决策追溯。
+- **门户**：<http://localhost:8087/> —— 派工看板 / 规则管理(生命周期) / 设备绑定 / 数据库连接 / 决策追溯。
 - **规则编辑器**：<http://localhost:1880/> —— Node-RED，调色板里有 **RTD** 分类的 9 个领域节点（按 SiView 配色）。
 
 单独启动：`npm run node-red` / `npm run portal`。测试：`npm test`。
@@ -37,10 +37,14 @@ curl -XPOST http://localhost:8087/api/dispatch/SCANNER-04      # → fifo-simple
 
 # 经 Node-RED flow（HTTP 入口）
 curl -XPOST http://localhost:1880/dispatch/SCANNER-03
-
-# MES 接入：WaferView 设备，6 候选剔除 3（HOLD/禁投/recipe 不合格），推荐 LOTA0002-01
-curl -XPOST http://localhost:8087/api/mes/WaferView/dispatch/WV-CMP-01
 ```
+
+## 接外部数据库（DB2 / Oracle / PostgreSQL / MySQL / MSSQL）
+
+门户「数据库连接」页新增命名连接（含主机/凭据，存 `data/connections.json`，gitignore）；
+Node-RED 拖 **Get Lot Data** 节点 → 下拉选该连接 → 写 SQL（结果含 `lot_id` 列）即从外部库取候选。
+SQLite 内置可用；其它驱动需先 `npm i ibm_db`（DB2）/ `oracledb` / `pg` / `mysql2` / `mssql`，未装会有清晰提示。
+`:eqp` / `:area` 占位符自动注入当前设备/工序区（按设备路由）。
 
 ## 你不需要懂代码就能做的事（门户「规则管理」）
 
@@ -55,7 +59,7 @@ curl -XPOST http://localhost:8087/api/mes/WaferView/dispatch/WV-CMP-01
 
 | 路径 | 说明 |
 |------|------|
-| `packages/rtd-nodes/` | **`node-red-contrib-rtd`**：9 个自定义节点（`nodes/`）+ 引擎 `lib/`（15 因子注册表 / 7 算子 / 解释器 / 校验器 / 追溯 / 设备路由 / MES 适配）。Node-RED 与门户共用 `lib/`。 |
+| `packages/rtd-nodes/` | **`node-red-contrib-rtd`**：自定义节点（`nodes/`）+ 引擎 `lib/`（15 因子注册表 / 8 算子 / 解释器 / 校验器 / 追溯 / 设备路由 / 多库连接）。Node-RED 与门户共用 `lib/`。 |
 | `packages/portal/` | Express + Vue 门户：REST(`server.js`) + 生命周期状态机(`lifecycle.js`) + 单文件 Vue 前端(`public/index.html`) |
 | `runtime/node-red/` | Node-RED userDir（`settings.js` 经 `nodesDir` 加载 rtd-nodes；`flows.json` 部署产物） |
 | `flows/` | 版本化规则 flow JSON（如 `litho-default.flow.json`） |
@@ -66,7 +70,7 @@ curl -XPOST http://localhost:8087/api/mes/WaferView/dispatch/WV-CMP-01
 ## 数据 (POC)
 
 **SQLite**（Node 内置 `node:sqlite`，零部署、无原生依赖），由 `npm run seed` 重建。表：
-`equipment / lot(含 cur_eqp_id) / reticle / rtd_rule(含 status) / eqp_rule(设备↔规则绑定) / wv_*(WaferView 演示) / decision_trace`。
+`equipment / lot(含 cur_eqp_id) / reticle / rtd_rule(含 status) / eqp_rule(设备↔规则绑定) / decision_trace`。
 生产可平滑迁 PostgreSQL（schema 同名）。
 
 ## REST 接口（门户 :8087）
@@ -81,7 +85,7 @@ curl -XPOST http://localhost:8087/api/mes/WaferView/dispatch/WV-CMP-01
 | `POST /api/rules/{id}/run` | 试跑预览（不落库，含每节点耗时） |
 | `POST /api/rules/{id}/status` | 生命周期迁移（ready/release/deploy/revise/withdraw） |
 | `GET /api/equipment` ｜ `GET /api/bindings` ｜ `POST /api/bindings` | 设备 / 设备↔规则绑定 |
-| `GET /api/mes/products` ｜ `GET /api/mes/{p}/equipment/{eqp}/rule` ｜ `POST /api/mes/{p}/dispatch/{eqp}` | MES 产品 / 原生规则翻译预览 / 经 MES 派工 |
+| `GET /api/connections` ｜ `POST /api/connections` ｜ `POST /api/connections/{name}/test` | 数据库连接：列出 / 新增 / 测试（Get Lot Data 数据源） |
 | `GET /api/traces` ｜ `GET /api/traces/{id}` | 决策追溯历史 / 明细 |
 
 Node-RED admin 端点：`GET /rtd/catalog`、`POST /rtd/validate`（供节点编辑面板用）。

@@ -288,34 +288,6 @@
         </div>
       </section>
 
-      <!-- MES 接入 -->
-      <section v-if="view==='mes'">
-        <h2>MES 接入（旧系统对接）</h2>
-        <div class="card">
-          <div class="row">
-            <label>MES 产品</label>
-            <select v-model="mes.product"><option v-for="p in mesProducts" :value="p">{{p}}</option></select>
-            <input v-model="mes.eqp" placeholder="设备，如 WV-CMP-01" style="width:170px">
-            <button class="ghost" @click="mesPreview">预览原生选货→RTD 规则</button>
-            <button @click="mesDispatch">经 MES 派工</button>
-          </div>
-        </div>
-        <div v-if="mes.preview" class="card">
-          <b>原生选货码：</b><code class="k">{{mes.preview.nativeSortRules.join(' → ')}}</code>
-          <div v-for="w in mes.preview.warnings" class="muted">⚠ {{w}}</div>
-          <p class="muted">翻译为 RTD SORT 键：</p>
-          <pre style="font-size:12px;overflow:auto">{{JSON.stringify(mes.preview.rule.pipeline.find(s=>s.op==='SORT').config.keys,null,1)}}</pre>
-        </div>
-        <div v-if="mes.trace" class="card">
-          <b>规则：</b><code class="k">{{mes.trace.ruleId}}</code> · <b>推荐：</b><span class="ok">{{mes.trace.recommended?mes.trace.recommended.lotId:'∅'}}</span>
-          <div style="margin:8px 0"><span v-for="s in mes.trace.steps" class="step">{{s.op}} {{s.inputCount}}→{{s.outputCount}}</span></div>
-          <div v-for="c in mes.trace.candidates" class="candrow"><b>#{{c.rank}} {{c.lotId}}</b><div v-for="ex in c.factorExplains" class="explain">· {{ex}}</div></div>
-          <template v-if="mes.trace.filtered.length"><h4>剔除（{{mes.trace.filtered.length}}）</h4>
-            <div v-for="c in mes.trace.filtered" class="candrow filtered"><b>✗ {{c.lotId}}</b><span v-for="t in c.tags" class="tag">{{t}}</span><div v-for="ex in c.factorExplains" class="explain">· {{ex}}</div></div></template>
-        </div>
-        <div v-if="mes.err" class="err card">{{mes.err}}</div>
-      </section>
-
       <!-- 决策追溯 -->
       <section v-if="view==='trace'">
         <h2>决策追溯历史</h2>
@@ -353,12 +325,11 @@ const api = async (m, u, body) => {
 createApp({
   data(){ return {
     collapsed:false, lang:'zh', view:'board', nodeRed:'http://localhost:1880/',
-    navs:[{id:'board',icon:'📋',label:'派工看板'},{id:'rules',icon:'⚙️',label:'规则管理'},{id:'bind',icon:'🔗',label:'设备绑定'},{id:'conn',icon:'🗄️',label:'数据库连接'},{id:'mes',icon:'🔌',label:'MES 接入'},{id:'trace',icon:'🔎',label:'决策追溯'}],
-    catalog:{operators:[],factors:[]}, equipment:[], rules:[], mesProducts:[], traces:[], traceDetail:null,
+    navs:[{id:'board',icon:'📋',label:'派工看板'},{id:'rules',icon:'⚙️',label:'规则管理'},{id:'bind',icon:'🔗',label:'设备绑定'},{id:'conn',icon:'🗄️',label:'数据库连接'},{id:'trace',icon:'🔎',label:'决策追溯'}],
+    catalog:{operators:[],factors:[]}, equipment:[], rules:[], traces:[], traceDetail:null,
     board:{eqp:'SCANNER-03', trace:null, err:''},
     editor:{id:'', name:'', pipelineText:'', runEqp:'', validation:null, runTrace:null, err:'', view:false},
     bind:{eqp:'',rule:'',msg:''},
-    mes:{product:'',eqp:'WV-CMP-01',preview:null,trace:null,err:''},
     search:'', autoRefresh:false, autoTimer:null, sel:{}, rowMenu:null,
     conns:[], connForm:{name:'',driver:'sqlite',file:'',host:'',port:'',database:'',user:'',password:'',schema:''}, connMsg:'', connOk:false,
   };},
@@ -371,7 +342,6 @@ createApp({
   async mounted(){
     this.catalog = await api('GET','/api/catalog');
     await this.loadAll();
-    this.mesProducts = await api('GET','/api/mes/products'); this.mes.product = this.mesProducts[0]||'';
   },
   methods:{
     go(v){ this.view=v; this.rowMenu=null; if(v==='trace') this.loadTraces(); if(v==='conn') this.loadConns(); },
@@ -435,8 +405,6 @@ createApp({
         this.editor.pipelineText = JSON.stringify(r.pipeline,null,2); this.editor.validation = r.validation;
         await this.loadAll(); alert('已从 Node-RED 同步回规则（version+1，回到草稿）'); }
       catch(e){ this.editor.err=e.message; } },
-    async mesPreview(){ this.mes.err=''; this.mes.preview=null; try{ this.mes.preview = await api('GET','/api/mes/'+this.mes.product+'/equipment/'+this.mes.eqp+'/rule'); }catch(e){ this.mes.err=e.message; } },
-    async mesDispatch(){ this.mes.err=''; this.mes.trace=null; try{ this.mes.trace = await api('POST','/api/mes/'+this.mes.product+'/dispatch/'+this.mes.eqp,{}); }catch(e){ this.mes.err=e.message; } },
     async loadTraces(){ this.traces = await api('GET','/api/traces'); },
     async openTrace(id){ this.traceDetail = await api('GET','/api/traces/'+id); },
   }

@@ -12,7 +12,6 @@ const { RuleValidator } = require('./validator');
 const { buildCatalog } = require('./catalog');
 const { parseRule, parsePipeline } = require('./rule');
 const { lookupRuleId, loadRuleRow } = require('./routing');
-const { createMesRegistry, MesStateView } = require('./mes');
 const { DbRegistry } = require('./db-registry');
 
 function createEngine(dbPath) {
@@ -22,7 +21,6 @@ function createEngine(dbPath) {
   const operators = loadDefaultOperators();
   const interpreter = new RuleInterpreter(operators);
   const validator = new RuleValidator(operators, factors);
-  const mes = createMesRegistry(state.raw());
   const dbRegistry = new DbRegistry(resolved, path.join(path.dirname(resolved), 'connections.json'));
 
   /** 构建决策上下文（area 由设备记录推导，仅作普通属性，不用于路由）。 */
@@ -55,41 +53,6 @@ function createEngine(dbPath) {
 
   function catalog() { return buildCatalog(operators, factors); }
 
-  // ---- MES 接入（按设备路由：仍用 eqp_rule 绑定优先，回退 MES 原生翻译） ----
-
-  /** 用某 MES 产品的快照建立决策上下文（候选/设备来自适配器）。 */
-  function buildMesContext(product, equipmentId, now) {
-    const adapter = mes.get(product);
-    if (!adapter) throw new Error('未接入的 MES 产品: ' + product);
-    const eq = adapter.loadEquipment(equipmentId);
-    if (!eq) throw new Error(`MES(${product}) 中无设备 ${equipmentId}`);
-    const candidates = adapter.loadCandidates(equipmentId);
-    const mesState = new MesStateView(candidates, eq);
-    return { equipmentId, area: eq.area, now: now || Date.now(), factors, state: mesState, dbRegistry, _mesCandidateCount: candidates.length };
-  }
-
-  /** 经某 MES 适配器派工：绑定规则优先，无则回退该 MES 原生选货规则翻译。 */
-  async function dispatchViaMes(product, equipmentId, opts = {}) {
-    const ctx = buildMesContext(product, equipmentId, opts.now);
-    let rule;
-    const ruleId = lookupRuleId(state.raw(), equipmentId, opts.functionCode || 'WHAT_NEXT');
-    if (ruleId) {
-      const row = loadRuleRow(state.raw(), ruleId);
-      rule = parseRule(row);
-    } else {
-      rule = mes.get(product).translateNativeRule(equipmentId);
-      if (!rule) throw new Error(`设备 ${equipmentId} 无绑定规则且 MES 无原生选货规则`);
-    }
-    return interpreter.evaluate(rule, ctx, opts.decisionId || crypto.randomUUID());
-  }
-
-  /** 预览：MES 原生选货规则 → 翻译后的 RTD 规则（供门户展示）。 */
-  function mesPreview(product, equipmentId) {
-    const adapter = mes.get(product);
-    if (!adapter) throw new Error('未接入的 MES 产品: ' + product);
-    return adapter.translateNativeRuleVerbose(equipmentId);
-  }
-
   function persistTrace(decision) {
     const t = decision.trace;
     const chosen = decision.candidates[0] ? decision.candidates[0].lotId : null;
@@ -103,10 +66,8 @@ function createEngine(dbPath) {
   }
 
   return {
-    state, factors, operators, interpreter, validator, mes, dbRegistry,
+    state, factors, operators, interpreter, validator, dbRegistry,
     buildContext, dispatch, runRule, validate, catalog, persistTrace,
-    buildMesContext, dispatchViaMes, mesPreview,
-    mesProducts: () => mes.products(),
     // 数据库连接管理（Get Lot Data 选择的命名连接）
     connections: () => dbRegistry.list(),
     saveConnection: (name, desc) => dbRegistry.save(name, desc),

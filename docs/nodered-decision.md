@@ -39,8 +39,8 @@ Node-RED 的强项是「通用可编程性 + I/O 广度 + 现成编辑器」，�
 
 ## 落地结构
 
-- `packages/rtd-nodes/` — `node-red-contrib-rtd`：9 节点 + `lib/`（因子/算子/解释器/校验器/追溯/路由/MES，可单测、被门户共用）。
-- `packages/portal/` — Express + Vue 门户：派工看板 / 规则生命周期 / Run Rules / 设备绑定 / MES / 追溯。
+- `packages/rtd-nodes/` — `node-red-contrib-rtd`：自定义节点 + `lib/`（因子/算子/解释器/校验器/追溯/路由/多库连接，可单测、被门户共用）。
+- `packages/portal/` — Express + Vue 门户：派工看板 / 规则生命周期 / Run Rules / 设备绑定 / 数据库连接 / 追溯。
 - `runtime/node-red/` — Node-RED userDir（`nodesDir` 指向 rtd-nodes）。
 - `data/` — SQLite（`node:sqlite`，无原生依赖）。
 - 旧实现归档于 `legacy-java/`（保留对照与回归基准）。

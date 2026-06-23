@@ -65,18 +65,6 @@ test('按设备路由：同区不同规则', () => {
   e.close();
 });
 
-test('WaferView MES：6 候选剔除 3 → 推荐 LOTA0002-01', async () => {
-  const e = eng();
-  const d = await e.dispatchViaMes('WaferView', 'WV-CMP-01', { now: Date.parse('2026-06-19T10:00:00') });
-  const list = d.trace.steps.find((s) => s.op === 'LIST');
-  const filter = d.trace.steps.find((s) => s.op === 'FILTER');
-  assert.strictEqual(list.outputCount, 6);
-  assert.strictEqual(filter.outputCount, 3);
-  assert.strictEqual(d.candidates[0].lotId, 'LOTA0002-01');
-  assert.strictEqual(d.trace.filtered.length, 3);
-  e.close();
-});
-
 test('校验器：未注册因子被拦截', () => {
   const e = eng();
   const r = e.validate([{ op: 'DERIVE', factors: ['no_such_factor'] }]);

@@ -31,8 +31,8 @@ class RuleValidator {
       }
     });
 
-    if (pipeline[0].op !== 'LIST') {
-      warnings.push(`管道首步通常应为 LIST（取候选）。当前首步为 ${pipeline[0].op}。`);
+    if (pipeline[0].op !== 'LIST' && pipeline[0].op !== 'GET_LOT_DATA') {
+      warnings.push(`管道首步通常应为取数算子（LIST / GET_LOT_DATA）。当前首步为 ${pipeline[0].op}。`);
     }
     const last = pipeline[pipeline.length - 1].op;
     if (last !== 'ACTION' && last !== 'SELECT') {

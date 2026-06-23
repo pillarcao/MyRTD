@@ -9,8 +9,15 @@ const path = require('node:path');
 
 const dataDir = path.join(__dirname, '..', 'data');
 const dbPath = path.join(dataDir, 'rtd.sqlite');
+const force = process.argv.includes('--force');
 
-// 每次 seed 重建，保证可重复
+// 安全：默认不覆盖已有库（保护用户已建的规则/连接）；--force 才重建
+if (fs.existsSync(dbPath) && !force) {
+  console.log('[seed] 数据库已存在，跳过（如需重建演示数据：npm run seed:force）:', dbPath);
+  process.exit(0);
+}
+
+// 重建（首次或 --force），保证可重复
 for (const f of [dbPath, dbPath + '-wal', dbPath + '-shm']) {
   if (fs.existsSync(f)) fs.rmSync(f);
 }

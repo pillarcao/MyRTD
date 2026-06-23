@@ -19,11 +19,9 @@ module.exports = function (RED) {
           || config.eqpId;
         if (!eqpId) throw new Error('缺少 eqpId（msg.eqpId / msg.payload.eqpId / 节点配置）');
         const now = msg.now || (msg.payload && msg.payload.now) || Date.now();
-        const product = msg.product || (msg.payload && msg.payload.product) || config.product;
 
         msg.eqpId = eqpId;
-        // 选了 MES 产品 → 候选/设备来自该 MES 适配器快照；否则走规范化 lot/equipment 表
-        msg.ctx = product ? eng.buildMesContext(product, eqpId, now) : eng.buildContext(eqpId, now);
+        msg.ctx = eng.buildContext(eqpId, now);
         msg.candidates = [];
         msg.filtered = [];
         msg.trace = {

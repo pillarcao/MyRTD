@@ -199,22 +199,6 @@ app.post('/api/bindings', (req, res) => {
   } catch (e) { fail(res, 400, e); }
 });
 
-// ---- MES 接入 ----
-app.get('/api/mes/products', (req, res) => { try { ok(res, engine.mesProducts()); } catch (e) { fail(res, 500, e); } });
-app.get('/api/mes/:product/equipment/:eqpId/rule', (req, res) => {
-  try {
-    const p = engine.mesPreview(req.params.product, req.params.eqpId);
-    if (!p) return fail(res, 404, '设备不存在');
-    ok(res, p);
-  } catch (e) { fail(res, 400, e); }
-});
-app.post('/api/mes/:product/dispatch/:eqpId', async (req, res) => {
-  try {
-    const d = await engine.dispatchViaMes(req.params.product, req.params.eqpId, { now: (req.body || {}).now });
-    ok(res, { ...d.trace, recommended: d.trace.candidates[0] || null });
-  } catch (e) { fail(res, 400, e); }
-});
-
 // ---- 数据库连接管理（Get Lot Data 可选的命名连接：SQLite/DB2/Oracle/PostgreSQL/MySQL/MSSQL） ----
 app.get('/api/connections', (req, res) => {
   try { engine.reloadConnections(); ok(res, engine.connections()); } catch (e) { fail(res, 500, e); }
