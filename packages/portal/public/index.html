@@ -90,15 +90,22 @@
     </aside>
 
     <main>
-      <!-- 派工看板 -->
+      <!-- 公告（默认首页，只读展示已发布公告）-->
+      <section v-if="view==='dashboard'">
+        <h2>公告</h2>
+        <div v-if="!pubNotices.length" class="card muted">暂无公告。</div>
+        <div v-for="n in pubNotices" :key="n.id" class="card" style="border-left:4px solid var(--rtd-blue)">
+          <div class="row" style="justify-content:space-between">
+            <b style="font-size:15px">📣 {{n.title}}</b>
+            <span class="muted">{{(n.updated_at||'').slice(0,16)}} · {{n.created_by}}</span>
+          </div>
+          <div class="explain" style="white-space:pre-wrap;margin-top:6px">{{n.body}}</div>
+        </div>
+      </section>
+
+      <!-- 派工看板（触发派工，独立）-->
       <section v-if="view==='board'">
         <h2>派工看板</h2>
-        <div v-if="pubNotices.length" class="card" style="border-left:4px solid var(--rtd-blue);background:#f0f6ff">
-          <div v-for="n in pubNotices" :key="n.id" style="margin:2px 0">
-            <b>📣 {{n.title}}</b> <span class="muted">{{(n.updated_at||'').slice(0,16)}}</span>
-            <div class="explain" style="white-space:pre-wrap">{{n.body}}</div>
-          </div>
-        </div>
         <div class="card">
           <div class="row">
             <label>设备</label>
@@ -141,7 +148,7 @@
 
       <!-- 公告 BBS -->
       <section v-if="view==='bbs'">
-        <h2>公告 BBS{{me.role==='admin'?'（管理员可发布）':''}}</h2>
+        <h2>BBS 维护{{me.role==='admin'?'（管理员发布/编辑公告）':'（仅管理员可维护）'}}</h2>
         <div v-if="me.role==='admin'" class="card">
           <h3 style="margin:0 0 10px">新建公告</h3>
           <div class="row"><label>标题</label><input v-model="noticeForm.title" placeholder="公告标题" style="flex:1"></div>
@@ -385,8 +392,8 @@ const api = async (m, u, body) => {
 };
 createApp({
   data(){ return {
-    collapsed:false, lang:'zh', view:'board', nodeRed:'http://localhost:1880/',
-    navs:[{id:'board',icon:'📋',label:'派工看板'},{id:'bbs',icon:'📣',label:'公告 BBS'},{id:'rules',icon:'⚙️',label:'规则管理'},{id:'bind',icon:'🔗',label:'设备绑定'},{id:'conn',icon:'🗄️',label:'数据库连接'},{id:'trace',icon:'🔎',label:'决策追溯'}],
+    collapsed:false, lang:'zh', view:'dashboard', nodeRed:'http://localhost:1880/',
+    navs:[{id:'dashboard',icon:'📣',label:'公告'},{id:'rules',icon:'⚙️',label:'规则管理'},{id:'bind',icon:'🔗',label:'设备绑定'},{id:'conn',icon:'🗄️',label:'数据库连接'},{id:'trace',icon:'🔎',label:'决策追溯'},{id:'bbs',icon:'✏️',label:'BBS 维护'},{id:'board',icon:'📋',label:'派工看板'}],
     catalog:{operators:[],factors:[]}, equipment:[], rules:[], traces:[], traceDetail:null,
     board:{eqp:'SCANNER-03', trace:null, err:''},
     editor:{id:'', name:'', pipelineText:'', runEqp:'', validation:null, runTrace:null, err:'', view:false},
@@ -408,7 +415,7 @@ createApp({
     await this.loadPubNotices();
   },
   methods:{
-    go(v){ this.view=v; this.rowMenu=null; if(v==='trace') this.loadTraces(); if(v==='conn') this.loadConns(); if(v==='bbs') this.loadNotices(); },
+    go(v){ this.view=v; this.rowMenu=null; if(v==='trace') this.loadTraces(); if(v==='conn') this.loadConns(); if(v==='bbs') this.loadNotices(); if(v==='dashboard') this.loadPubNotices(); },
     async loadPubNotices(){ try{ this.pubNotices = await api('GET','/api/notices'); }catch(e){} },
     async loadNotices(){ this.notices = await api('GET','/api/notices'+(this.me.role==='admin'?'?all=1':'')); },
     async createNotice(publish){ if(!this.noticeForm.title){ alert('填标题'); return; } await api('POST','/api/notices',{title:this.noticeForm.title,body:this.noticeForm.body,publish,by:this.me.user}); this.noticeForm={title:'',body:''}; await this.loadNotices(); await this.loadPubNotices(); },
