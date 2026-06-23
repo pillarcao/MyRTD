@@ -21,7 +21,7 @@ function loadDefaultOperators() {
   const reg = new OperatorRegistry();
   // 顺序对应 What-Next 模板：取候选→计算→过滤→分组→排序→选取→动作
   // get-lot-data 是 LIST 的"选库+SQL"变体数据源
-  for (const f of ['list', 'get-lot-data', 'derive', 'filter', 'group', 'sort', 'select', 'action']) {
+  for (const f of ['list', 'get-lot-data', 'get-data', 'derive', 'filter', 'group', 'sort', 'select', 'action']) {
     reg.register(require('./' + f));
   }
   return reg;

@@ -3,10 +3,11 @@
 // 与库中规则比对，有变化则写回（version+1，回草稿）。解决「Node-RED 改完要手动同步」。
 
 const OP2TYPE = {
-  LIST: 'rtd-list', GET_LOT_DATA: 'rtd-get-lot-data', DERIVE: 'rtd-derive', FILTER: 'rtd-filter',
-  GROUP: 'rtd-group', SORT: 'rtd-sort', SELECT: 'rtd-select', ACTION: 'rtd-action',
+  LIST: 'rtd-list', GET_LOT_DATA: 'rtd-get-lot-data', GET_DATA: 'rtd-get-data', DERIVE: 'rtd-derive',
+  FILTER: 'rtd-filter', GROUP: 'rtd-group', SORT: 'rtd-sort', SELECT: 'rtd-select', ACTION: 'rtd-action',
 };
 const TYPE2OP = Object.fromEntries(Object.entries(OP2TYPE).map(([k, v]) => [v, k]));
+const PRESETS_BY_TYPE = require('./presets').byType; // 预置节点 → 展开为通用算子
 const MARKER = 'rtd-rule:';
 
 const nowIso = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
@@ -29,6 +30,8 @@ function flowToPipeline(flows, tabId) {
   const seen = new Set();
 
   const emit = (n) => {
+    const preset = PRESETS_BY_TYPE[n.type];
+    if (preset) { preset.ops.forEach((o) => pipeline.push({ op: o.op, ...o.config })); return; } // 预置展开为通用算子
     if (!TYPE2OP[n.type]) return;
     if (n.type === 'rtd-get-lot-data') pipeline.push({ op: 'GET_LOT_DATA', conn: n.conn || 'main', sql: n.sql });
     else { let cfg = {}; try { cfg = n.cfg ? JSON.parse(n.cfg) : {}; } catch { /* */ } pipeline.push({ op: TYPE2OP[n.type], ...cfg }); }
@@ -50,7 +53,7 @@ function flowToPipeline(flows, tabId) {
   }
 
   // 健壮性：若链式遍历漏掉了画布上的 op 节点（断线/分支），按 y 位置补齐，保证不丢算子
-  const missed = nodes.filter((n) => TYPE2OP[n.type] && !seen.has(n.id)).sort((a, b) => (a.y || 0) - (b.y || 0));
+  const missed = nodes.filter((n) => (TYPE2OP[n.type] || PRESETS_BY_TYPE[n.type]) && !seen.has(n.id)).sort((a, b) => (a.y || 0) - (b.y || 0));
   missed.forEach((n) => { seen.add(n.id); emit(n); });
 
   return pipeline;

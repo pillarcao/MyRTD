@@ -1,0 +1,30 @@
+<script type="text/javascript">
+  // 预置节点（Data Process, blue）。display 元数据与 lib/presets.js 对应。
+  (function () {
+    var PRESETS = [
+      { type: 'rtd-sort-fifo', label: '排序: FIFO', icon: 'font-awesome/fa-sort-amount-desc', desc: '按进站时间(FIFO)排序，等待越久越前（自动 DERIVE fifo_time）' },
+      { type: 'rtd-sort-priority', label: '排序: 优先级', icon: 'font-awesome/fa-sort-amount-asc', desc: '按批次优先级排序，值越小越前' },
+      { type: 'rtd-sort-qtime', label: '排序: Q-time', icon: 'font-awesome/fa-sort-amount-desc', desc: '按 Q-time 紧急度排序，越近死线越前' },
+      { type: 'rtd-filter-entity-inhibit', label: '过滤: 禁投设备', icon: 'font-awesome/fa-filter', desc: '剔除该产品在本设备禁投的候选' },
+      { type: 'rtd-filter-no-reticle', label: '过滤: 无光罩', icon: 'font-awesome/fa-filter', desc: '剔除所需光罩未装载于本设备的候选' },
+      { type: 'rtd-filter-on-hold', label: '过滤: HOLD', icon: 'font-awesome/fa-filter', desc: '剔除被 HOLD 扣留的候选' },
+      { type: 'rtd-filter-recipe', label: '过滤: recipe不合格', icon: 'font-awesome/fa-filter', desc: '剔除 recipe 不在设备认证内的候选' },
+    ];
+    PRESETS.forEach(function (p) {
+      RED.nodes.registerType(p.type, {
+        category: 'RTD presets', color: '#7FB3D5',
+        defaults: { name: { value: '' } }, inputs: 1, outputs: 1, icon: p.icon,
+        label: function () { return this.name || p.label; },
+        paletteLabel: p.label,
+      });
+    });
+  })();
+</script>
+
+<script type="text/html" data-template-name="rtd-sort-fifo"><div class="form-row"><label for="node-input-name">名称</label><input id="node-input-name"></div><div class="form-tips">预置·排序: 按进站时间(FIFO)排序（自动 DERIVE fifo_time）。</div></script>
+<script type="text/html" data-template-name="rtd-sort-priority"><div class="form-row"><label for="node-input-name">名称</label><input id="node-input-name"></div><div class="form-tips">预置·排序: 按批次优先级升序（值越小越前）。</div></script>
+<script type="text/html" data-template-name="rtd-sort-qtime"><div class="form-row"><label for="node-input-name">名称</label><input id="node-input-name"></div><div class="form-tips">预置·排序: 按 Q-time 紧急度降序。</div></script>
+<script type="text/html" data-template-name="rtd-filter-entity-inhibit"><div class="form-row"><label for="node-input-name">名称</label><input id="node-input-name"></div><div class="form-tips">预置·过滤: 剔除产品×设备禁投的候选。</div></script>
+<script type="text/html" data-template-name="rtd-filter-no-reticle"><div class="form-row"><label for="node-input-name">名称</label><input id="node-input-name"></div><div class="form-tips">预置·过滤: 剔除所需光罩未装载的候选。</div></script>
+<script type="text/html" data-template-name="rtd-filter-on-hold"><div class="form-row"><label for="node-input-name">名称</label><input id="node-input-name"></div><div class="form-tips">预置·过滤: 剔除被 HOLD 扣留的候选。</div></script>
+<script type="text/html" data-template-name="rtd-filter-recipe"><div class="form-row"><label for="node-input-name">名称</label><input id="node-input-name"></div><div class="form-tips">预置·过滤: 剔除 recipe 不在设备认证内的候选。</div></script>

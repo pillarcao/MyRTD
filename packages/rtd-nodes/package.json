@@ -14,6 +14,7 @@
     "nodes": {
       "rtd-mes-in": "nodes/rtd-mes-in.js",
       "rtd-get-lot-data": "nodes/rtd-get-lot-data.js",
+      "rtd-get-data": "nodes/rtd-get-data.js",
       "rtd-list": "nodes/rtd-list.js",
       "rtd-derive": "nodes/rtd-derive.js",
       "rtd-filter": "nodes/rtd-filter.js",
@@ -21,7 +22,8 @@
       "rtd-sort": "nodes/rtd-sort.js",
       "rtd-select": "nodes/rtd-select.js",
       "rtd-action": "nodes/rtd-action.js",
-      "rtd-result": "nodes/rtd-result.js"
+      "rtd-result": "nodes/rtd-result.js",
+      "rtd-presets": "nodes/rtd-presets.js"
     }
   },
   "main": "lib/index.js"

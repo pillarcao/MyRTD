@@ -29,7 +29,8 @@ function cleanSelect(sql) {
 function normalizeRows(rows) {
   return (rows || []).map((row) => {
     const m = {};
-    for (const [k, v] of Object.entries(row)) m[k.toLowerCase()] = v;
+    // 列名小写；字符串去尾部空格（DB2 CHAR 定长字段会右填充空格）
+    for (const [k, v] of Object.entries(row)) m[k.toLowerCase()] = typeof v === 'string' ? v.replace(/\s+$/, '') : v;
     if (m.fifo_time != null && typeof m.fifo_time !== 'number') {
       const t = new Date(String(m.fifo_time).replace(' ', 'T')).getTime();
       if (!Number.isNaN(t)) m.fifo_time = t;

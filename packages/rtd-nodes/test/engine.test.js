@@ -73,12 +73,13 @@ test('校验器：未注册因子被拦截', () => {
   e.close();
 });
 
-test('能力目录：8 算子 + 15 因子', () => {
+test('能力目录：9 算子 + 15 因子', () => {
   const e = eng();
   const c = e.catalog();
-  assert.strictEqual(c.operators.length, 8);
+  assert.strictEqual(c.operators.length, 9);
   assert.strictEqual(c.factors.length, 15);
   assert.ok(c.operators.some((o) => o.op === 'GET_LOT_DATA'));
+  assert.ok(c.operators.some((o) => o.op === 'GET_DATA'));
   e.close();
 });
 
@@ -91,6 +92,23 @@ test('GET_LOT_DATA：选库(main)+SQL 查 lot 列表', async () => {
   assert.ok(out.every((c) => c.lotId.startsWith('LOT')));
   // SELECT-only 守护
   await assert.rejects(op.apply([], { conn: 'main', sql: 'DELETE FROM lot' }, ctx));
+  e.close();
+});
+
+test('GET_DATA 丰富候选 + FILTER 按 attr 过滤（多次查询+过滤）', async () => {
+  const e = eng();
+  const ctx = e.buildContext('SCANNER-03', Date.parse('2026-06-13T10:00:00'));
+  const cands = await e.operators.get('GET_LOT_DATA').apply([],
+    { conn: 'main', sql: "SELECT * FROM lot WHERE cur_eqp_id='SCANNER-03' AND wip_state='WAITING'" }, ctx);
+  // 再查一个源，把 lot_type 作为丰富列 xtype 合并进候选
+  const enriched = await e.operators.get('GET_DATA').apply(cands,
+    { conn: 'main', by: 'lot_id', sql: 'SELECT lot_id, lot_type AS xtype FROM lot WHERE lot_id IN (:lot_ids)' }, ctx);
+  assert.ok(enriched.every((c) => c.attr('xtype') != null));
+  // 按丰富的 attr 过滤：只留 PRODUCTION
+  const filtered = e.operators.get('FILTER').apply(enriched,
+    { rules: [{ attr: 'xtype', op: '==', value: 'PRODUCTION', mode: 'hard' }] }, ctx);
+  assert.ok(filtered.length > 0 && filtered.length < enriched.length);
+  assert.ok(filtered.every((c) => c.attr('xtype') === 'PRODUCTION'));
   e.close();
 });
 

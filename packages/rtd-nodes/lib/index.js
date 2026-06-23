@@ -79,4 +79,4 @@ function createEngine(dbPath) {
   };
 }
 
-module.exports = { createEngine, parsePipeline, parseRule };
+module.exports = { createEngine, parsePipeline, parseRule, presets: require('./presets') };

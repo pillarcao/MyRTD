@@ -5,10 +5,11 @@
 const NR = process.env.NODE_RED_URL || 'http://localhost:1880';
 
 const OP2TYPE = {
-  LIST: 'rtd-list', GET_LOT_DATA: 'rtd-get-lot-data', DERIVE: 'rtd-derive', FILTER: 'rtd-filter',
-  GROUP: 'rtd-group', SORT: 'rtd-sort', SELECT: 'rtd-select', ACTION: 'rtd-action',
+  LIST: 'rtd-list', GET_LOT_DATA: 'rtd-get-lot-data', GET_DATA: 'rtd-get-data', DERIVE: 'rtd-derive',
+  FILTER: 'rtd-filter', GROUP: 'rtd-group', SORT: 'rtd-sort', SELECT: 'rtd-select', ACTION: 'rtd-action',
 };
 const TYPE2OP = Object.fromEntries(Object.entries(OP2TYPE).map(([k, v]) => [v, k]));
+const PRESETS_BY_TYPE = require('node-red-contrib-rtd').presets.byType; // 预置节点 → 展开为通用算子
 
 const tabIdFor = (ruleId) => 'rtdrule_' + String(ruleId).replace(/[^a-zA-Z0-9]/g, '_');
 
@@ -84,7 +85,10 @@ async function readRuleFlow(ruleId) {
   const seen = new Set();
   while (cur && !seen.has(cur.id)) {
     seen.add(cur.id);
-    if (TYPE2OP[cur.type]) {
+    const preset = PRESETS_BY_TYPE[cur.type];
+    if (preset) {
+      preset.ops.forEach((o) => pipeline.push({ op: o.op, ...o.config })); // 预置展开为通用算子
+    } else if (TYPE2OP[cur.type]) {
       if (cur.type === 'rtd-get-lot-data') {
         pipeline.push({ op: 'GET_LOT_DATA', conn: cur.conn || 'main', sql: cur.sql });
       } else {
