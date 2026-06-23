@@ -24,6 +24,11 @@ const db = engine.state.raw();
 // 生命周期状态 → SiView 风显示
 const SIVIEW_STATUS = { DRAFT: 'Saved', READY_FOR_RELEASE: 'Ready', RELEASED: 'Released', DEPLOYED: 'Deployed' };
 
+// 公告表迁移（旧库补建，不重 seed）
+db.exec(`CREATE TABLE IF NOT EXISTS notice (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT,
+  published INTEGER NOT NULL DEFAULT 0, created_by TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`);
+
 const app = express();
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
@@ -150,7 +155,7 @@ app.post('/api/rules/:id/nodered', async (req, res) => {
       if (!row) return fail(res, 404, '规则不存在');
       pipeline = JSON.parse(row.pipeline_json);
     }
-    ok(res, await nodered.deployRuleFlow(req.params.id, pipeline));
+    ok(res, await nodered.deployRuleFlow(req.params.id, pipeline, { force: !!(req.body || {}).force }));
   } catch (e) { fail(res, 502, e); }
 });
 
@@ -178,9 +183,18 @@ app.post('/api/dispatch/:eqpId', async (req, res) => {
 // ---- 设备 + 设备↔规则绑定 ----
 app.get('/api/equipment', (req, res) => {
   try {
-    const rows = db.prepare('SELECT eq_id,area,state FROM equipment ORDER BY eq_id').all();
-    const bind = db.prepare("SELECT rule_id,effective_time FROM eqp_rule WHERE eqp_id=? AND function_code='WHAT_NEXT' AND enabled=1 ORDER BY effective_time DESC LIMIT 1");
-    ok(res, rows.map((r) => ({ ...r, ruleId: (bind.get(r.eq_id) || {}).rule_id || null })));
+    // equipment 表 ∪ eqp_rule 绑定的设备（后者含 QA_01/$BV_00 等只在 DB2/绑定里出现的真实设备）
+    const map = new Map();
+    for (const r of db.prepare('SELECT eq_id,area,state FROM equipment').all()) {
+      map.set(r.eq_id, { eq_id: r.eq_id, area: r.area, state: r.state });
+    }
+    for (const b of db.prepare("SELECT DISTINCT eqp_id FROM eqp_rule WHERE enabled=1 AND function_code='WHAT_NEXT'").all()) {
+      if (!map.has(b.eqp_id)) map.set(b.eqp_id, { eq_id: b.eqp_id, area: null, state: null });
+    }
+    const ruleOf = db.prepare("SELECT rule_id FROM eqp_rule WHERE eqp_id=? AND function_code='WHAT_NEXT' AND enabled=1 ORDER BY effective_time DESC LIMIT 1");
+    const out = [...map.values()].sort((a, b) => a.eq_id.localeCompare(b.eq_id))
+      .map((e) => ({ ...e, ruleId: (ruleOf.get(e.eq_id) || {}).rule_id || null }));
+    ok(res, out);
   } catch (e) { fail(res, 500, e); }
 });
 
@@ -220,6 +234,27 @@ app.delete('/api/connections/:name', (req, res) => {
 app.post('/api/connections/:name/test', async (req, res) => {
   try { ok(res, await engine.testConnection(req.params.name)); } catch (e) { fail(res, 400, e); }
 });
+// 查询预览：对某连接跑 SQL，返回前 N 行（便于编写 Get Lot Data 的 SQL）。
+// 可传 eqp/area 绑定 :eqp / :area 占位符（带字符白名单防注入）。
+app.post('/api/connections/:name/preview', async (req, res) => {
+  try {
+    const b = req.body || {};
+    if (!b.sql) return fail(res, 400, '缺少 sql');
+    const limit = Math.min(Math.max(parseInt(b.limit, 10) || 20, 1), 200);
+    let sql = String(b.sql);
+    const sub = (ph, v) => {
+      if (!sql.includes(ph)) return;
+      if (v == null || v === '') throw new Error(`SQL 含 ${ph}，请填“示例设备/区”`);
+      if (!/^[A-Za-z0-9._$#-]+$/.test(String(v))) throw new Error(`${ph} 值非法: ${v}`);
+      sql = sql.split(ph).join(`'${v}'`);
+    };
+    sub(':eqp', b.eqp); sub(':area', b.area);
+    const rows = await engine.dbRegistry.query(req.params.name, sql);
+    const shown = rows.slice(0, limit);
+    const columns = shown.length ? Object.keys(shown[0]) : [];
+    ok(res, { columns, rows: shown, total: rows.length, shown: shown.length });
+  } catch (e) { fail(res, 400, e); }
+});
 
 // ---- 追溯历史 ----
 app.get('/api/traces', (req, res) => {
@@ -234,6 +269,38 @@ app.get('/api/traces/:id', (req, res) => {
     if (!r) return fail(res, 404, '追溯不存在');
     ok(res, { ...r, steps: JSON.parse(r.steps_json), candidates: JSON.parse(r.candidates_json) });
   } catch (e) { fail(res, 500, e); }
+});
+
+// ---- 公告 / BBS（SiView slide 54）----
+app.get('/api/notices', (req, res) => {
+  try {
+    const all = req.query.all === '1';
+    const sql = all
+      ? 'SELECT * FROM notice ORDER BY updated_at DESC'
+      : 'SELECT * FROM notice WHERE published = 1 ORDER BY updated_at DESC';
+    ok(res, db.prepare(sql).all().map((n) => ({ ...n, published: !!n.published })));
+  } catch (e) { fail(res, 500, e); }
+});
+app.post('/api/notices', (req, res) => {
+  try {
+    const b = req.body || {};
+    if (!b.title) return fail(res, 400, '缺少标题');
+    const r = db.prepare('INSERT INTO notice (title,body,published,created_by,created_at,updated_at) VALUES (?,?,?,?,?,?)')
+      .run(b.title, b.body || '', b.publish ? 1 : 0, b.by || 'admin', lifecycle.nowIso(), lifecycle.nowIso());
+    ok(res, { id: r.lastInsertRowid });
+  } catch (e) { fail(res, 400, e); }
+});
+app.post('/api/notices/:id/publish', (req, res) => {
+  try { db.prepare('UPDATE notice SET published=1, updated_at=? WHERE id=?').run(lifecycle.nowIso(), req.params.id); ok(res, { id: req.params.id }); }
+  catch (e) { fail(res, 400, e); }
+});
+app.post('/api/notices/:id/unpublish', (req, res) => {
+  try { db.prepare('UPDATE notice SET published=0, updated_at=? WHERE id=?').run(lifecycle.nowIso(), req.params.id); ok(res, { id: req.params.id }); }
+  catch (e) { fail(res, 400, e); }
+});
+app.delete('/api/notices/:id', (req, res) => {
+  try { db.prepare('DELETE FROM notice WHERE id=?').run(req.params.id); ok(res, { id: req.params.id }); }
+  catch (e) { fail(res, 400, e); }
 });
 
 app.get('/api/health', (req, res) => ok(res, { ok: true, nodeRedEditor: 'http://localhost:1880/' }));

@@ -77,7 +77,8 @@
       <span class="spacer"></span>
       <a :href="nodeRed" target="_blank">🔧 规则编辑器 (Node-RED)</a>
       <select v-model="lang" style="height:26px"><option value="zh">中文</option><option value="en">EN</option></select>
-      <span class="hi">👤 admin</span>
+      <span class="hi">👤 {{me.user}}</span>
+      <select v-model="me.role" style="height:26px" title="演示用角色切换"><option value="admin">管理员</option><option value="viewer">普通用户</option></select>
     </header>
 
     <aside :class="{collapsed}">
@@ -92,14 +93,21 @@
       <!-- 派工看板 -->
       <section v-if="view==='board'">
         <h2>派工看板</h2>
+        <div v-if="pubNotices.length" class="card" style="border-left:4px solid var(--rtd-blue);background:#f0f6ff">
+          <div v-for="n in pubNotices" :key="n.id" style="margin:2px 0">
+            <b>📣 {{n.title}}</b> <span class="muted">{{(n.updated_at||'').slice(0,16)}}</span>
+            <div class="explain" style="white-space:pre-wrap">{{n.body}}</div>
+          </div>
+        </div>
         <div class="card">
           <div class="row">
             <label>设备</label>
-            <select v-model="board.eqp">
-              <option v-for="e in equipment" :value="e.eq_id">{{e.eq_id}} ({{e.area}}) → {{e.ruleId||'未绑定'}}</option>
-            </select>
+            <input list="eqp-list" v-model="board.eqp" placeholder="设备号，如 SCANNER-03 / QA_01 / $BV_00" style="width:260px">
+            <datalist id="eqp-list">
+              <option v-for="e in equipment" :value="e.eq_id">{{(e.area||'-')+' → '+(e.ruleId||'未绑定')}}</option>
+            </datalist>
             <button @click="dispatch">触发派工</button>
-            <span class="muted">按设备路由：路由键是设备 ID，不经 area</span>
+            <span class="muted">按设备路由：可直接输入任意已绑定设备（含 DB2 真实设备）</span>
           </div>
         </div>
         <div v-if="board.trace" class="card">
@@ -129,6 +137,37 @@
           </template>
         </div>
         <div v-if="board.err" class="err card">{{board.err}}</div>
+      </section>
+
+      <!-- 公告 BBS -->
+      <section v-if="view==='bbs'">
+        <h2>公告 BBS{{me.role==='admin'?'（管理员可发布）':''}}</h2>
+        <div v-if="me.role==='admin'" class="card">
+          <h3 style="margin:0 0 10px">新建公告</h3>
+          <div class="row"><label>标题</label><input v-model="noticeForm.title" placeholder="公告标题" style="flex:1"></div>
+          <textarea v-model="noticeForm.body" rows="4" style="width:100%;margin-top:8px" placeholder="公告内容"></textarea>
+          <div class="row" style="margin-top:8px">
+            <button class="ghost" @click="createNotice(false)">存为草稿</button>
+            <button @click="createNotice(true)">发布</button>
+          </div>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>标题</th><th>状态</th><th>作者</th><th>更新</th><th v-if="me.role==='admin'">操作</th></tr></thead>
+            <tbody><tr v-for="n in notices" :key="n.id">
+              <td><b>{{n.title}}</b><div class="explain" style="white-space:pre-wrap">{{n.body}}</div></td>
+              <td><span class="badge" :class="n.published?'b-DEPLOYED':'b-DRAFT'">{{n.published?'已发布':'草稿'}}</span></td>
+              <td class="muted">{{n.created_by}}</td>
+              <td class="muted">{{(n.updated_at||'').slice(0,16)}}</td>
+              <td v-if="me.role==='admin'" class="row" style="gap:6px">
+                <button class="ghost" v-if="!n.published" @click="pubNotice(n,true)">发布</button>
+                <button class="ghost" v-else @click="pubNotice(n,false)">取消发布</button>
+                <button class="warn" @click="delNotice(n)">删除</button>
+              </td>
+            </tr></tbody>
+          </table>
+          <div v-if="!notices.length" class="muted">暂无公告。</div>
+        </div>
       </section>
 
       <!-- 规则管理 + 生命周期 -->
@@ -191,7 +230,8 @@
           <div class="row" style="justify-content:space-between">
             <h3 style="margin:0">{{editor.view?'查看规则':'编辑规则'}} <code class="k">{{editor.id}}</code></h3>
             <div class="row" style="gap:6px">
-              <button class="ghost" @click="openInNodeRed">🔧 在 Node-RED 编辑此规则</button>
+              <button class="ghost" @click="openInNodeRed(false)">🔧 在 Node-RED 编辑此规则</button>
+              <button class="ghost" @click="openInNodeRed(true)" title="按当前规则管道重建流程图（丢弃画布上未同步的结构改动）">↻ 重建流程图</button>
               <button class="ghost" @click="syncFromNodeRed">⬇ 从 Node-RED 同步回</button>
               <button class="ghost" @click="editor.id=''">✕ 关闭</button>
             </div>
@@ -286,6 +326,27 @@
             <span class="muted">DB2/Oracle 等需先安装对应驱动（ibm_db / oracledb / pg / mysql2 / mssql），未装会在测试/查询时给出安装提示。密码存 data/connections.json（gitignore）。</span>
           </div>
         </div>
+        <div class="card">
+          <h3 style="margin:0 0 10px">查询预览（写 Get Lot Data 的 SQL 前先验列）</h3>
+          <div class="row">
+            <label>连接</label>
+            <select v-model="prev.conn"><option v-for="c in conns" :value="c.name">{{c.name}} ({{c.driver}})</option></select>
+            <label>示例设备</label><input v-model="prev.eqp" placeholder=":eqp 占位符的值，可空" style="width:140px">
+            <label>行数</label><input v-model.number="prev.limit" style="width:70px">
+            <button @click="runPreview">预览</button>
+          </div>
+          <textarea v-model="prev.sql" rows="6" style="width:100%;margin-top:8px" placeholder="SELECT ... 支持 :eqp / :area 占位符"></textarea>
+          <div v-if="prev.err" class="err" style="margin-top:8px">{{prev.err}}</div>
+          <div v-if="prev.result" style="margin-top:10px">
+            <div class="muted">返回 {{prev.result.total}} 行，显示前 {{prev.result.shown}}：</div>
+            <div style="overflow:auto;max-height:340px;border:1px solid var(--rtd-line);border-radius:6px;margin-top:6px">
+              <table><thead><tr><th v-for="col in prev.result.columns">{{col}}</th></tr></thead>
+              <tbody><tr v-for="(r,i) in prev.result.rows" :key="i">
+                <td v-for="col in prev.result.columns" class="pill">{{r[col]}}</td>
+              </tr></tbody></table>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- 决策追溯 -->
@@ -325,13 +386,15 @@ const api = async (m, u, body) => {
 createApp({
   data(){ return {
     collapsed:false, lang:'zh', view:'board', nodeRed:'http://localhost:1880/',
-    navs:[{id:'board',icon:'📋',label:'派工看板'},{id:'rules',icon:'⚙️',label:'规则管理'},{id:'bind',icon:'🔗',label:'设备绑定'},{id:'conn',icon:'🗄️',label:'数据库连接'},{id:'trace',icon:'🔎',label:'决策追溯'}],
+    navs:[{id:'board',icon:'📋',label:'派工看板'},{id:'bbs',icon:'📣',label:'公告 BBS'},{id:'rules',icon:'⚙️',label:'规则管理'},{id:'bind',icon:'🔗',label:'设备绑定'},{id:'conn',icon:'🗄️',label:'数据库连接'},{id:'trace',icon:'🔎',label:'决策追溯'}],
     catalog:{operators:[],factors:[]}, equipment:[], rules:[], traces:[], traceDetail:null,
     board:{eqp:'SCANNER-03', trace:null, err:''},
     editor:{id:'', name:'', pipelineText:'', runEqp:'', validation:null, runTrace:null, err:'', view:false},
     bind:{eqp:'',rule:'',msg:''},
     search:'', autoRefresh:false, autoTimer:null, sel:{}, rowMenu:null,
     conns:[], connForm:{name:'',driver:'sqlite',file:'',host:'',port:'',database:'',user:'',password:'',schema:''}, connMsg:'', connOk:false,
+    prev:{conn:'main',eqp:'',limit:20,sql:'',result:null,err:''},
+    me:{user:'admin', role:'admin'}, notices:[], pubNotices:[], noticeForm:{title:'',body:''},
   };},
   computed:{
     selCount(){ return Object.values(this.sel).filter(Boolean).length; },
@@ -342,13 +405,20 @@ createApp({
   async mounted(){
     this.catalog = await api('GET','/api/catalog');
     await this.loadAll();
+    await this.loadPubNotices();
   },
   methods:{
-    go(v){ this.view=v; this.rowMenu=null; if(v==='trace') this.loadTraces(); if(v==='conn') this.loadConns(); },
+    go(v){ this.view=v; this.rowMenu=null; if(v==='trace') this.loadTraces(); if(v==='conn') this.loadConns(); if(v==='bbs') this.loadNotices(); },
+    async loadPubNotices(){ try{ this.pubNotices = await api('GET','/api/notices'); }catch(e){} },
+    async loadNotices(){ this.notices = await api('GET','/api/notices'+(this.me.role==='admin'?'?all=1':'')); },
+    async createNotice(publish){ if(!this.noticeForm.title){ alert('填标题'); return; } await api('POST','/api/notices',{title:this.noticeForm.title,body:this.noticeForm.body,publish,by:this.me.user}); this.noticeForm={title:'',body:''}; await this.loadNotices(); await this.loadPubNotices(); },
+    async pubNotice(n,on){ await api('POST','/api/notices/'+n.id+(on?'/publish':'/unpublish')); await this.loadNotices(); await this.loadPubNotices(); },
+    async delNotice(n){ if(!confirm('删除公告「'+n.title+'」？')) return; await api('DELETE','/api/notices/'+n.id); await this.loadNotices(); await this.loadPubNotices(); },
     async loadConns(){ this.conns = await api('GET','/api/connections'); },
     async saveConn(){ this.connMsg=''; try{ if(!this.connForm.name){ alert('填连接名'); return; } await api('POST','/api/connections',this.connForm); this.connOk=true; this.connMsg='已保存连接 '+this.connForm.name; await this.loadConns(); }catch(e){ this.connOk=false; this.connMsg=e.message; } },
     async delConn(name){ if(!confirm('删除连接 '+name+'？')) return; await api('DELETE','/api/connections/'+name); await this.loadConns(); },
     async testConn(name){ this.connMsg='测试中…'; this.connOk=false; try{ const r=await api('POST','/api/connections/'+name+'/test'); this.connOk=true; this.connMsg='连接 '+name+' ('+r.driver+') 测试成功 ✓'; }catch(e){ this.connOk=false; this.connMsg='连接 '+name+' 测试失败：'+e.message; } },
+    async runPreview(){ this.prev.err=''; this.prev.result=null; try{ this.prev.result = await api('POST','/api/connections/'+this.prev.conn+'/preview',{sql:this.prev.sql,eqp:this.prev.eqp,limit:this.prev.limit}); }catch(e){ this.prev.err=e.message; } },
     async loadAll(){ this.equipment = await api('GET','/api/equipment'); this.rules = await api('GET','/api/rules'); },
     async refresh(){ await this.loadAll(); },
     toggleAuto(){ if(this.autoRefresh){ this.autoTimer=setInterval(()=>this.loadAll(),5000); } else { clearInterval(this.autoTimer); this.autoTimer=null; } },
@@ -395,10 +465,12 @@ createApp({
       this.editor.validation=r.validation; await this.loadAll(); alert('已保存 v'+r.version+'（状态回到草稿，即生效）'); }
       catch(e){ this.editor.err=e.message; } },
     async saveBinding(){ this.bind.msg=''; try{ await api('POST','/api/bindings',{eqp_id:this.bind.eqp,rule_id:this.bind.rule}); this.bind.msg='已绑定 '+this.bind.eqp+' → '+this.bind.rule; await this.loadAll(); }catch(e){ alert(e.message); } },
-    async openInNodeRed(){ this.editor.err='';
+    async openInNodeRed(force){ this.editor.err='';
       try{ let pipeline; try{ pipeline=this.parsePipeline(); }catch(e){ this.editor.err='pipeline JSON 解析失败，无法生成 flow'; return; }
-        const r = await api('POST','/api/rules/'+this.editor.id+'/nodered',{pipeline});
-        window.open(r.url,'_blank'); }
+        if(force && !confirm('重建会按当前规则管道重置流程图，丢弃画布上未「同步回」的结构改动。继续？')) return;
+        const r = await api('POST','/api/rules/'+this.editor.id+'/nodered',{pipeline,force:!!force});
+        window.open(r.url,'_blank');
+        if(force) alert('已按规则重建流程图'); else if(r.existing) alert('已打开现有流程图（保留你的改动）'); }
       catch(e){ this.editor.err=e.message; } },
     async syncFromNodeRed(){ this.editor.err='';
       try{ const r = await api('POST','/api/rules/'+this.editor.id+'/sync-from-nodered');

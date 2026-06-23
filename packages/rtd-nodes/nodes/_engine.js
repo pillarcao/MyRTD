@@ -29,7 +29,7 @@ function registerAdmin(RED) {
     try { res.json(getEngine().validate(req.body && req.body.pipeline)); }
     catch (e) { res.status(400).json({ error: String(e.message) }); }
   });
-  // 命名数据库连接（供 rtd-db 节点下拉选择）
+  // 命名数据库连接（供 Get Lot Data 节点下拉选择）
   RED.httpAdmin.get('/rtd/connections', (req, res) => {
     try { getEngine().reloadConnections(); res.json(getEngine().connections()); }
     catch (e) { res.status(500).json({ error: String(e.message) }); }

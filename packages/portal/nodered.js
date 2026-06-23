@@ -57,14 +57,19 @@ function genNodes(tabId, ruleId, pipeline) {
   return nodes;
 }
 
-// 生成/更新该规则的专属 flow 并部署，返回可直接打开该 tab 的深链
-async function deployRuleFlow(ruleId, pipeline) {
+// 打开该规则的流程图（SiView slide 35「按需为该规则打开编辑器」；只显示这一条规则）。
+//   默认：若 Node-RED 已存在该规则流程图，直接打开（保留你在画布上的改动），不重建；
+//   force=true：从 DB 规则【重建】流程图（整体替换，重置为规则当前管道）。
+async function deployRuleFlow(ruleId, pipeline, opts = {}) {
   const tabId = tabIdFor(ruleId);
-  const flows = await getFlows();
-  // 去掉该规则旧 flow（tab、其下节点、以及无 z 的配置节点如 rtd-db），保留其它
-  const kept = flows.filter((n) => n.id !== tabId && n.z !== tabId && !String(n.id).startsWith(tabId + '_'));
-  await setFlows(kept.concat(genNodes(tabId, ruleId, pipeline)));
-  return { flowId: tabId, url: `${NR}/#flow/${tabId}` };
+  if (!opts.force) {
+    const flows = await getFlows();
+    if (flows.some((n) => n.id === tabId && n.type === 'tab')) {
+      return { flowId: tabId, url: `${NR}/#flow/${tabId}`, existing: true };
+    }
+  }
+  await setFlows(genNodes(tabId, ruleId, pipeline));
+  return { flowId: tabId, url: `${NR}/#flow/${tabId}`, existing: false };
 }
 
 // 从 Node-RED 回读该规则 flow → pipeline（沿 mes-in 的连线依次收集算子节点的 cfg）

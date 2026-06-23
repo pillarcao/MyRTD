@@ -1,5 +1,5 @@
 'use strict';
-// rtd-get-lot-data（Get Lot Data，数据源）：选 rtd-db 连接 + SQL → 查询 lot 列表为候选集。
+// rtd-get-lot-data（Get Lot Data，数据源）：直接下拉选命名连接 + SQL → 查询 lot 列表为候选集。
 module.exports = function (RED) {
   const { getEngine, registerAdmin } = require('./_engine');
   registerAdmin(RED);

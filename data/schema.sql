@@ -75,6 +75,18 @@ CREATE TABLE IF NOT EXISTS eqp_rule (
 );
 CREATE INDEX IF NOT EXISTS idx_eqp_rule_lookup ON eqp_rule(eqp_id, function_code, enabled);
 
+-- 公告 / BBS（SiView slide 54：管理员创建通知并发布到门户看板）
+CREATE TABLE IF NOT EXISTS notice (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    title         TEXT NOT NULL,
+    body          TEXT,
+    published     INTEGER NOT NULL DEFAULT 0,   -- 0=草稿 1=已发布
+    created_by    TEXT,
+    created_at    TEXT NOT NULL,
+    updated_at    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_notice_pub ON notice(published, updated_at);
+
 -- 决策追溯 (可拔查)
 CREATE TABLE IF NOT EXISTS decision_trace (
     decision_id       TEXT PRIMARY KEY,

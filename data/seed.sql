@@ -84,6 +84,10 @@ INSERT INTO rtd_rule (id, name, function_code, trigger_type, pipeline_json, vers
    ]',
    1, 'RELEASED', 1, 1, datetime('now'));
 
+-- 公告 / BBS 示例（已发布一条）
+INSERT INTO notice (title, body, published, created_by, created_at, updated_at) VALUES
+  ('系统上线公告', 'MyRTD 实时派工门户已上线。规则改动经「保存」即生效；如有异常请联系 CIM。', 1, 'admin', datetime('now'), datetime('now'));
+
 -- 设备↔规则绑定（派工路由的唯一依据）
 INSERT INTO eqp_rule (eqp_id, function_code, rule_id, effective_time, enabled) VALUES
   ('SCANNER-03', 'WHAT_NEXT', 'litho-default', '2026-01-01 00:00:00', 1),

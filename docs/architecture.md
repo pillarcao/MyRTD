@@ -1,5 +1,8 @@
 # RTD 系统架构设计与技术选型
 
+> ⚠️ **本篇是早期概念架构（Java 版语境）**，记录设计目标/NFR/分层/选型权衡，仍有参考价值。
+> **当前实现（Node.js + Node-RED）的权威说明见 [system-overview.md](system-overview.md)。**
+
 > 半导体 / 晶圆 / 封测场景 · 实时派工系统 (Real-Time Dispatching)
 > 阶段：概念设计 · 引擎内核：可配置 List / Filter / Sort 管道
 

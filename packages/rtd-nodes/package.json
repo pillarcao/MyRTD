@@ -13,7 +13,6 @@
     "version": ">=5.0.0",
     "nodes": {
       "rtd-mes-in": "nodes/rtd-mes-in.js",
-      "rtd-db": "nodes/rtd-db.js",
       "rtd-get-lot-data": "nodes/rtd-get-lot-data.js",
       "rtd-list": "nodes/rtd-list.js",
       "rtd-derive": "nodes/rtd-derive.js",
