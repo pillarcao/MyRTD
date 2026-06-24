@@ -4,7 +4,7 @@
 // 默认按 lot_id；也可按候选其它键(如 cst_id / cur_eqp_id)查相关表(片盒/设备)，供后续 FILTER/SORT 用。
 const { ParamType, scalar, meta } = require('./paramspec');
 
-// 占位符替换为安全字面量：:eqp/:area（ctx），:lot_ids（候选 lot_id），:keys（候选 matchKey 值集）
+// 占位符替换为安全字面量：:keys（候选 matchKey 值集；matchKey 默认 lot_id）、:eqp/:area（ctx）
 function bind(sql, ctx, candidates, keyOf) {
   const safe = (v, name) => {
     if (v == null || v === '') throw new Error(`SQL 用到 ${name} 但值为空`);
@@ -13,7 +13,6 @@ function bind(sql, ctx, candidates, keyOf) {
   };
   const csv = (vals) => [...new Set(vals.filter((v) => v != null && v !== ''))].map((v) => safe(v, ':keys')).join(',') || "''";
   let out = sql;
-  if (out.includes(':lot_ids')) out = out.split(':lot_ids').join(csv(candidates.map((c) => c.lotId)));
   if (out.includes(':keys')) out = out.split(':keys').join(csv(candidates.map(keyOf)));
   if (out.includes(':eqp')) out = out.split(':eqp').join(safe(ctx.equipmentId, ':eqp'));
   if (out.includes(':area')) out = out.split(':area').join(safe(ctx.area, ':area'));
@@ -29,8 +28,8 @@ module.exports = {
         scalar('matchKey', '候选连接键', ParamType.STRING, false, 'lot_id', '用候选的哪个属性去 join（默认 lot_id；可填 cst_id / cur_eqp_id 等）'),
         scalar('by', '结果连接列', ParamType.STRING, false, 'lot_id', '结果中与候选连接键对应的列名（默认 lot_id）'),
         scalar('sql', 'SQL 查询', ParamType.STRING, true,
-          'SELECT lot_id, ... FROM ... WHERE lot_id IN (:lot_ids)',
-          'SELECT，结果含连接列；占位符 :keys（候选 matchKey 值集；matchKey=lot_id 时即 :lot_ids）/ :eqp / :area'),
+          'SELECT lot_id, ... FROM ... WHERE lot_id IN (:keys)',
+          'SELECT，结果含连接列；占位符 :keys（候选 matchKey 值集，默认按 lot_id）/ :eqp / :area'),
         scalar('prefix', '列前缀', ParamType.STRING, false, null, '可选，给合并的列名加前缀，避免覆盖'),
       ]);
   },

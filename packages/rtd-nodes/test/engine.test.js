@@ -137,7 +137,7 @@ test('GET_DATA 丰富候选 + FILTER 按 attr 过滤（多次查询+过滤）', 
     { conn: 'main', sql: "SELECT * FROM lot WHERE cur_eqp_id='SCANNER-03' AND wip_state='WAITING'" }, ctx);
   // 再查一个源，把 lot_type 作为丰富列 xtype 合并进候选
   const enriched = await e.operators.get('GET_DATA').apply(cands,
-    { conn: 'main', by: 'lot_id', sql: 'SELECT lot_id, lot_type AS xtype FROM lot WHERE lot_id IN (:lot_ids)' }, ctx);
+    { conn: 'main', by: 'lot_id', sql: 'SELECT lot_id, lot_type AS xtype FROM lot WHERE lot_id IN (:keys)' }, ctx);
   assert.ok(enriched.every((c) => c.attr('xtype') != null));
   // 按丰富的 attr 过滤：只留 PRODUCTION
   const filtered = e.operators.get('FILTER').apply(enriched,

@@ -12,7 +12,7 @@ GET_LOT_DATA → (GET_DATA → FILTER)… → DERIVE → SORT → SELECT → ACT
 ```
 SQL 占位符（自动注入，带字符白名单防注入）：
 - `:eqp` 当前设备号、`:area` 当前工序区（来自 ctx）
-- `:lot_ids` 当前候选的 lot_id 列表（GET_DATA 批量再查用）
+- `:keys` 当前候选的 lot_id 列表（GET_DATA 批量再查用）
 
 ---
 
@@ -41,7 +41,7 @@ SQL 占位符（自动注入，带字符白名单防注入）：
 { "op":"GET_DATA", "conn":"MMDB", "by":"lot_id",
   "sql":"SELECT s.SUBLOT_ID AS lot_id, COALESCE(MAX(l.RECIP_ID),'') AS logical_recipe \
          FROM LWDEV.DSUBLOT s LEFT JOIN LWDEV.DRECIP_LOOKUP l ON l.ROUTE_ID=s.CUR_ROUTE_ID \
-         WHERE s.SUBLOT_ID IN (:lot_ids) GROUP BY s.SUBLOT_ID",
+         WHERE s.SUBLOT_ID IN (:keys) GROUP BY s.SUBLOT_ID",
   "prefix":"" }   // prefix 可选：给合并列名加前缀防覆盖
 ```
 随后用 FILTER 的 `attr` 对 `logical_recipe` 过滤（见 §4）。
