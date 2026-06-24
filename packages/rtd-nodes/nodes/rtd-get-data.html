@@ -1,7 +1,7 @@
 <script type="text/javascript">
   RED.nodes.registerType('rtd-get-data', {
     category: 'RTD', color: '#7FB3D5',
-    defaults: { name: { value: '' }, cfg: { value: '{"conn":"main","by":"lot_id","sql":"SELECT lot_id, 1 AS extra FROM lot WHERE lot_id IN (:keys)"}' } },
+    defaults: { name: { value: '' }, cfg: { value: '{"conn":"main","matchKey":"lot_id","by":"lot_id","sql":"SELECT lot_id, 1 AS extra FROM lot WHERE lot_id IN (:keys)"}' } },
     inputs: 1, outputs: 1, icon: 'font-awesome/fa-superscript',
     label: function () { return this.name || '取数据 Get Data'; },
     paletteLabel: '取数据 Get Data',
@@ -12,7 +12,7 @@
     <input type="text" id="node-input-name" placeholder="如 取逻辑recipe / 取qtime / 取片盒态"></div>
   <div class="form-row"><label for="node-input-cfg"><i class="fa fa-cog"></i> 配置(JSON)</label></div>
   <div class="form-row"><textarea id="node-input-cfg" rows="9" style="width:100%;font-family:monospace"></textarea></div>
-  <div class="form-tips">丰富·对当前候选批量再查一个源，按候选键合并结果列进候选。键：conn / matchKey(候选侧键,默认 lot_id) / by(结果侧列) / sql / prefix。占位符：<code>:keys</code>(候选 matchKey 值集，默认按 lot_id) / <code>:eqp</code> / <code>:area</code>。合并的列供 FILTER/SORT 的 <code>attr</code> 用。</div>
+  <div class="form-tips">丰富·对当前候选批量再查一个源，合并结果列进候选。键：conn / matchKey(候选侧连接键,默认 lot_id) / by(结果侧列,默认 lot_id) / sql / prefix。占位符：<code>:keys</code>(候选 matchKey 值集) / <code>:eqp</code> / <code>:area</code>。合并列供 FILTER/SORT 的 <code>attr</code> 用。</div>
 </script>
 <script type="text/html" data-help-name="rtd-get-data">
   <p><b>Get Data</b>：基于当前候选再查数据并合并到候选（多次查询+过滤）。例：</p>

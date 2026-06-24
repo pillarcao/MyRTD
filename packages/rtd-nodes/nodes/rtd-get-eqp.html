@@ -12,7 +12,7 @@
     <input type="text" id="node-input-name" placeholder="取设备数据"></div>
   <div class="form-row"><label for="node-input-cfg"><i class="fa fa-cog"></i> 配置(JSON)</label></div>
   <div class="form-row"><textarea id="node-input-cfg" rows="8" style="width:100%;font-family:monospace"></textarea></div>
-  <div class="form-tips">丰富·按候选 <code>cur_eqp_id</code> 查设备表，合并 eqp_inhibit / eqp_recipe 等列。键：conn / matchKey(预置 cur_eqp_id) / by(如 eqp_id) / sql。占位符：<code>:keys</code>(候选 eqp 值集) / <code>:eqp</code> / <code>:area</code>。合并列供 FILTER/SORT 的 <code>attr</code> 用。</div>
+  <div class="form-tips">丰富·按候选 <code>cur_eqp_id</code> 查设备表，合并 eqp_inhibit / eqp_recipe 等列。键：conn / matchKey(预置 cur_eqp_id) / by(结果侧列) / sql / prefix。占位符：<code>:keys</code>(候选 eqp 值集) / <code>:eqp</code> / <code>:area</code>。合并列供 FILTER/SORT 的 <code>attr</code> 用。</div>
 </script>
 <script type="text/html" data-help-name="rtd-get-eqp">
   <p><b>Get EQP</b>：GET_DATA 的便捷形态，<code>matchKey=cur_eqp_id</code>。用候选所在设备 id 查设备相关表（禁投/当前recipe…）。</p>

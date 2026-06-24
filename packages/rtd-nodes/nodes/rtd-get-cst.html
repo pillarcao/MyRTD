@@ -12,7 +12,7 @@
     <input type="text" id="node-input-name" placeholder="取片盒数据"></div>
   <div class="form-row"><label for="node-input-cfg"><i class="fa fa-cog"></i> 配置(JSON)</label></div>
   <div class="form-row"><textarea id="node-input-cfg" rows="8" style="width:100%;font-family:monospace"></textarea></div>
-  <div class="form-tips">丰富·按候选 <code>cst_id</code> 查片盒/载具表，合并 cassette_status 等列。键：conn / matchKey(预置 cst_id) / by / sql。占位符：<code>:keys</code>(候选 cst_id 值集) / <code>:eqp</code> / <code>:area</code>。前提：候选已有 cst_id 属性。合并列供 FILTER/SORT 的 <code>attr</code> 用。</div>
+  <div class="form-tips">丰富·按候选 <code>cst_id</code> 查片盒/载具表，合并 cassette_status 等列。键：conn / matchKey(预置 cst_id) / by(结果侧列) / sql / prefix。占位符：<code>:keys</code>(候选 cst_id 值集) / <code>:eqp</code> / <code>:area</code>。合并列供 FILTER/SORT 的 <code>attr</code> 用。前提：候选已有 cst_id 属性。</div>
 </script>
 <script type="text/html" data-help-name="rtd-get-cst">
   <p><b>Get Cst</b>：GET_DATA 的便捷形态，<code>matchKey=cst_id</code>。用候选的片盒 id 查片盒相关表。</p>
