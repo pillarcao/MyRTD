@@ -30,7 +30,7 @@ module.exports = {
         scalar('by', '结果连接列', ParamType.STRING, false, 'lot_id', '结果中与候选连接键对应的列名（默认 lot_id）'),
         scalar('sql', 'SQL 查询', ParamType.STRING, true,
           'SELECT lot_id, ... FROM ... WHERE lot_id IN (:lot_ids)',
-          'SELECT，结果含连接列；占位符 :lot_ids（候选 lot_id）/ :keys（候选 matchKey 值集）/ :eqp / :area'),
+          'SELECT，结果含连接列；占位符 :keys（候选 matchKey 值集；matchKey=lot_id 时即 :lot_ids）/ :eqp / :area'),
         scalar('prefix', '列前缀', ParamType.STRING, false, null, '可选，给合并的列名加前缀，避免覆盖'),
       ]);
   },

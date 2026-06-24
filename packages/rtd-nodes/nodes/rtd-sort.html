@@ -12,7 +12,7 @@
     <input type="text" id="node-input-name" placeholder="名称"></div>
   <div class="form-row"><label for="node-input-cfg"><i class="fa fa-cog"></i> 配置(JSON)</label></div>
   <div class="form-row"><textarea id="node-input-cfg" rows="8" style="width:100%;font-family:monospace"></textarea></div>
-  <div class="form-tips">keys=多级排序键；weighted=加权打分降序。排序后写入名次 rank。</div>
+  <div class="form-tips">排序·keys=多级键(每键 factor 或 attr)；weighted=加权打分降序。键：mode / keys / score。键涉及的因子需先 DERIVE；排序后写名次 rank。</div>
 </script>
 <script type="text/html" data-help-name="rtd-sort">
   <p>多键：<code>keys[]{factor,dir,order}</code>；打分：<code>score[]{factor,weight,invert}</code>。</p>

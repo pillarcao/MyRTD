@@ -12,7 +12,7 @@
     <input type="text" id="node-input-name" placeholder="名称"></div>
   <div class="form-row"><label for="node-input-eqpId"><i class="fa fa-cogs"></i> 设备 ID</label>
     <input type="text" id="node-input-eqpId" placeholder="留空则取 msg.eqpId"></div>
-  <div class="form-tips">触发/入口：按设备建立决策上下文（msg.ctx），初始化候选集与追溯。对应 mmserver→RTD 的 HTTP 调用。</div>
+  <div class="form-tips">入口·按设备建立决策上下文 msg.ctx，初始化候选集与追溯。键：eqpId（留空取 msg.eqpId）。对应 mmserver→RTD 调用。</div>
 </script>
 <script type="text/html" data-help-name="rtd-mes-in">
   <p>派工入口。读取 <code>msg.eqpId</code>（或配置的设备 ID），建立 <code>msg.ctx</code> 决策上下文，

@@ -12,9 +12,7 @@
     <input type="text" id="node-input-name" placeholder="如 取逻辑recipe / 取qtime / 取片盒态"></div>
   <div class="form-row"><label for="node-input-cfg"><i class="fa fa-cog"></i> 配置(JSON)</label></div>
   <div class="form-row"><textarea id="node-input-cfg" rows="9" style="width:100%;font-family:monospace"></textarea></div>
-  <div class="form-tips">对【当前候选】批量再查一个源，按 <code>by</code> 把结果列合并进候选。
-    键：conn / by(连接键,默认 lot_id) / sql(支持 :lot_ids、:eqp、:area) / prefix(可选列前缀)。
-    之后用 FILTER 的 <code>attr</code> 对合并的列过滤。</div>
+  <div class="form-tips">丰富·对当前候选批量再查一个源，按候选键合并结果列进候选。键：conn / matchKey(候选侧键,默认 lot_id) / by(结果侧列) / sql / prefix。占位符：<code>:keys</code>(候选 matchKey 值集；matchKey=lot_id 时即 <code>:lot_ids</code>) / <code>:eqp</code> / <code>:area</code>。合并的列供 FILTER/SORT 的 <code>attr</code> 用。</div>
 </script>
 <script type="text/html" data-help-name="rtd-get-data">
   <p><b>Get Data</b>：基于当前候选再查数据并合并到候选（多次查询+过滤）。例：</p>

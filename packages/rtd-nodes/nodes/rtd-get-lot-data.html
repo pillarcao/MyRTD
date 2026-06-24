@@ -29,7 +29,7 @@
     <select id="node-input-conn" style="width:70%"></select></div>
   <div class="form-row"><label for="node-input-sql"><i class="fa fa-code"></i> SQL 查询</label></div>
   <div class="form-row"><textarea id="node-input-sql" rows="8" style="width:100%;font-family:monospace"></textarea></div>
-  <div class="form-tips">选命名连接(main / DB2 / Oracle…)并用 SQL 查询 lot 列表（结果须含 <code>lot_id</code> 列）。连接在门户「数据库连接」页新增。仅 SELECT、单条语句。</div>
+  <div class="form-tips">取候选·选命名连接 + SQL 查候选（结果须含 <code>lot_id</code> 列）。键：conn / sql。占位符：<code>:eqp</code> / <code>:area</code>。仅 SELECT、单条语句；连接在「数据库连接」页配。</div>
 </script>
 <script type="text/html" data-help-name="rtd-get-lot-data">
   <p><b>Get Lot Data</b>：直接下拉选命名连接 + 写 SQL，查询 lot 列表为候选集（数据源）。</p>

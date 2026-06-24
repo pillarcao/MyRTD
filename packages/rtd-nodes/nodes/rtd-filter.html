@@ -12,7 +12,7 @@
     <input type="text" id="node-input-name" placeholder="名称"></div>
   <div class="form-row"><label for="node-input-cfg"><i class="fa fa-cog"></i> 配置(JSON)</label></div>
   <div class="form-row"><textarea id="node-input-cfg" rows="8" style="width:100%;font-family:monospace"></textarea></div>
-  <div class="form-tips">硬过滤(剔除) + 软过滤(打标)。rules[]{factor, mode:hard|soft, op, value, tag}。</div>
+  <div class="form-tips">过滤·硬(剔除)/软(打标)。键：rules[]{factor 或 attr, op(== != &lt; &lt;= &gt; &gt;= IN NOT IN), value, mode:hard|soft, tag}；规则组 <code>anyOf</code>/<code>allOf</code> 可嵌套。顶层多条=AND。</div>
 </script>
 <script type="text/html" data-help-name="rtd-filter">
   <p>hard=不满足即剔除（带原因进追溯）；soft=保留并打标。</p>
