@@ -73,6 +73,25 @@ test('FILTER NOT IN：剔除 attr 在集合内的候选（如 TRAN_STAT 不属�
   e.close();
 });
 
+test('FILTER anyOf 规则组：跨字段 OR（急单 或 很急 保留）', () => {
+  const e = eng();
+  const filter = e.operators.get('FILTER');
+  const ctx = e.buildContext('SCANNER-03');
+  const mk = (id, hot, urg) => new Candidate(id, { hot, urg });
+  const cs = [mk('a', 1, 0), mk('b', 0, 20), mk('c', 0, 0)];
+  const out = filter.apply(cs, { rules: [
+    { anyOf: [{ attr: 'hot', op: '==', value: 1 }, { attr: 'urg', op: '>', value: 10 }] },
+  ] }, ctx);
+  assert.deepStrictEqual(out.map((c) => c.lotId).sort(), ['a', 'b']);
+  // 嵌套：未HOLD 且 (急单 或 很急)
+  const cs2 = [new Candidate('x', { on_hold: 0, hot: 1, urg: 0 }), new Candidate('y', { on_hold: 1, hot: 1, urg: 0 })];
+  const out2 = filter.apply(cs2, { rules: [
+    { allOf: [{ attr: 'on_hold', op: '==', value: 0 }, { anyOf: [{ attr: 'hot', op: '==', value: 1 }, { attr: 'urg', op: '>', value: 10 }] }] },
+  ] }, ctx);
+  assert.deepStrictEqual(out2.map((c) => c.lotId), ['x']);
+  e.close();
+});
+
 test('按设备路由：同区不同规则', () => {
   const e = eng();
   assert.strictEqual(e.lookupRuleId('SCANNER-03'), 'litho-default');

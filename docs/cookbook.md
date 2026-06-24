@@ -86,7 +86,22 @@ SQL 占位符（自动注入，带字符白名单防注入）：
 
 **比较算子**：`== != < <= > >= IN NOT IN`。
 **模式**：`hard`=不满足即剔除（带 `FILTERED:<字段>` 原因进追溯）；`soft`=保留并打 `tag`。
-**AND / OR**：多条规则=AND；跨字段 **OR 写进 SQL**（取候选/取数据节点 `WHERE (a=1 OR b=2)`）。
+**AND / OR**：顶层多条规则=AND；同字段多值用 `IN/NOT IN`；**跨字段 OR/AND 用规则组 `anyOf`/`allOf`**（可嵌套）：
+
+```jsonc
+// 未 HOLD  且  (急单 或 Q-time 很急)
+{ "op":"FILTER", "rules":[
+  { "allOf":[
+      { "factor":"on_hold", "op":"==", "value":false },
+      { "anyOf":[
+          { "factor":"hot_lot",        "op":"==", "value":true },
+          { "factor":"q_time_urgency", "op":">",  "value":10 }
+      ]}
+  ], "mode":"hard" }
+]}
+```
+`anyOf`=组内任一满足(OR)；`allOf`=都满足(AND)；可任意嵌套。叶子用 factor 或 attr。`mode`/`tag` 写在顶层规则上。
+（也可把 OR 写进取候选/取数据的 SQL：`WHERE on_hold='N' AND (hot_lot=1 OR ...)`。）
 
 > `value` 省略时默认 `true`，故 `{"factor":"recipe_qualified","mode":"hard"}` 等价于 `==true`。
 
