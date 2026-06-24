@@ -33,9 +33,10 @@ SQL 占位符（自动注入，带字符白名单防注入）：
 ```
 > 列名建议 `AS lot_id / recipe / priority / fifo_time / q_time_remaining / q_time_window …` 对齐因子取值口径。
 
-## 2. 取数据·丰富候选（GET_DATA）
+## 2. 取数据·丰富候选（GET_DATA：Get Lot / Get Cst / Get EQP）
 
-对**当前候选**批量再查一个源，按 `by`（默认 lot_id）把结果列**合并进候选**。用于再查 逻辑recipe/qtime/片盒态等。
+对**当前候选**批量再查一个源，按候选键(`matchKey`，默认 lot_id) join 结果列(`by`)**合并进候选**。
+同一算子三种便捷形态：**Get Lot**(matchKey=lot_id) / **Get Cst**(cst_id) / **Get EQP**(cur_eqp_id)。用于再查 逻辑recipe/qtime/片盒态/设备态等。
 
 ```jsonc
 { "op":"GET_DATA", "conn":"MMDB", "by":"lot_id",

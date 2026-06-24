@@ -3,8 +3,8 @@
     category: 'RTD', color: '#7FB3D5',
     defaults: { name: { value: '' }, cfg: { value: '{"conn":"main","matchKey":"lot_id","by":"lot_id","sql":"SELECT lot_id, 1 AS extra FROM lot WHERE lot_id IN (:keys)"}' } },
     inputs: 1, outputs: 1, icon: 'font-awesome/fa-superscript',
-    label: function () { return this.name || '取数据 Get Data'; },
-    paletteLabel: '取数据 Get Data',
+    label: function () { return this.name || 'Get Lot (by lot_id)'; },
+    paletteLabel: 'Get Lot',
   });
 </script>
 <script type="text/html" data-template-name="rtd-get-data">
@@ -15,7 +15,8 @@
   <div class="form-tips">丰富·对当前候选批量再查一个源，合并结果列进候选。键：conn / matchKey(候选侧连接键,默认 lot_id) / by(结果侧列,默认 lot_id) / sql / prefix。占位符：<code>:keys</code>(候选 matchKey 值集) / <code>:eqp</code> / <code>:area</code>。合并列供 FILTER/SORT 的 <code>attr</code> 用。</div>
 </script>
 <script type="text/html" data-help-name="rtd-get-data">
-  <p><b>Get Data</b>：基于当前候选再查数据并合并到候选（多次查询+过滤）。例：</p>
+  <p><b>Get Lot</b>（取数据·默认按 lot_id）：基于当前候选再查数据并合并到候选（多次查询+过滤）。
+  改 <code>matchKey</code> 即按其它键查（Get Cst=cst_id / Get EQP=cur_eqp_id 是其预置形态）。例：</p>
   <pre>{"conn":"MMDB","by":"lot_id",
  "sql":"SELECT s.SUBLOT_ID AS lot_id, r.RECIPE_ID AS logical_recipe
         FROM LWDEV.DSUBLOT s LEFT JOIN ... r ON ...

@@ -56,7 +56,7 @@ packages/rtd-nodes/        node-red-contrib-rtd
     flowsync.js            Node-RED→规则 自动写回（flows:started 钩子）
     rule.js / candidate.js / comparisons.js
   nodes/                   10 个 Node-RED 节点（.js 运行时 + .html 编辑面板）
-    rtd-mes-in（派工入口）/ rtd-get-lot-data（取候选 LOT LIST）/ rtd-get-data（取数据丰富）/ rtd-derive /
+    rtd-mes-in（派工入口）/ rtd-get-lot-data（取候选 LOT LIST）/ rtd-get-data（Get Lot 取数·丰富，含 Get Cst/Get EQP 预置）/ rtd-derive /
     rtd-filter / rtd-group / rtd-sort / rtd-select / rtd-action / rtd-result
     _engine.js             共享引擎单例 + 通用算子节点工厂 + admin 端点 + 写回钩子
 packages/portal/
