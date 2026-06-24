@@ -46,6 +46,21 @@ SQL 占位符（自动注入，带字符白名单防注入）：
 ```
 随后用 FILTER 的 `attr` 对 `logical_recipe` 过滤（见 §4）。
 
+**按其它键 join（不止 lot_id）**：用 `matchKey`(候选侧键) + `by`(结果侧列) + `:keys`(候选 matchKey 值集) 查关联表。
+排序/过滤的 attr 可能跟片盒(CST)、设备(EQP)有关，就用候选上的对应键去查：
+
+```jsonc
+// Get Cst：按候选 cst_id 查片盒表（matchKey=cst_id）
+{ "op":"GET_DATA", "conn":"MMDB", "matchKey":"cst_id", "by":"cst_id",
+  "sql":"SELECT CAR_ID AS cst_id, CARSTATS AS cassette_status, TRAN_STAT AS carrier_tran FROM LWDEV.DCARRIER WHERE CAR_ID IN (:keys)" }
+
+// Get EQP：按候选 cur_eqp_id 查设备表（matchKey=cur_eqp_id）
+{ "op":"GET_DATA", "conn":"MMDB", "matchKey":"cur_eqp_id", "by":"eqp_id",
+  "sql":"SELECT EQP_ID AS eqp_id, INHIBIT AS eqp_inhibit, RECIP_ID AS eqp_recipe FROM LWDEV.DEQP_STAT WHERE EQP_ID IN (:keys)" }
+```
+> Node-RED 调色板里有便捷节点 **Get Cst**（预置 matchKey=cst_id）、**Get EQP**（预置 matchKey=cur_eqp_id），拖来改 SQL 即可。
+> 合并进来的列（cassette_status / eqp_inhibit / eqp_recipe…）随后即可被 FILTER 的 `attr` 或 SORT 的 `attr` 使用。
+
 ## 3. 计算因子（DERIVE）
 
 为候选预计算因子并缓存（供 FILTER/SORT 复用）。

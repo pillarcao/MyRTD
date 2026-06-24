@@ -1,0 +1,21 @@
+<script type="text/javascript">
+  RED.nodes.registerType('rtd-get-cst', {
+    category: 'RTD', color: '#7FB3D5',
+    defaults: { name: { value: '' }, cfg: { value: '{"conn":"MMDB","matchKey":"cst_id","by":"cst_id","sql":"SELECT CAR_ID AS cst_id, CARSTATS AS cassette_status, TRAN_STAT AS carrier_tran FROM LWDEV.DCARRIER WHERE CAR_ID IN (:keys)"}' } },
+    inputs: 1, outputs: 1, icon: 'font-awesome/fa-archive',
+    label: function () { return this.name || 'Get Cst (by cst_id)'; },
+    paletteLabel: 'Get Cst',
+  });
+</script>
+<script type="text/html" data-template-name="rtd-get-cst">
+  <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> 名称</label>
+    <input type="text" id="node-input-name" placeholder="取片盒数据"></div>
+  <div class="form-row"><label for="node-input-cfg"><i class="fa fa-cog"></i> 配置(JSON)</label></div>
+  <div class="form-row"><textarea id="node-input-cfg" rows="8" style="width:100%;font-family:monospace"></textarea></div>
+  <div class="form-tips">按候选的 <code>cst_id</code> 查片盒/载具表，合并 cassette_status 等列。
+    键：matchKey(候选侧键, 默认 cst_id) / by(结果侧列) / sql(用 :keys=候选 cst_id 值集)。
+    前提：候选已有 cst_id 属性（可由前一个取数节点查 DCARRIER 的 CAR_ID 得到）。</div>
+</script>
+<script type="text/html" data-help-name="rtd-get-cst">
+  <p><b>Get Cst</b>：GET_DATA 的便捷形态，<code>matchKey=cst_id</code>。用候选的片盒 id 查片盒相关表。</p>
+</script>

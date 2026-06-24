@@ -1,0 +1,21 @@
+<script type="text/javascript">
+  RED.nodes.registerType('rtd-get-eqp', {
+    category: 'RTD', color: '#7FB3D5',
+    defaults: { name: { value: '' }, cfg: { value: '{"conn":"MMDB","matchKey":"cur_eqp_id","by":"eqp_id","sql":"SELECT EQP_ID AS eqp_id, INHIBIT AS eqp_inhibit, RECIP_ID AS eqp_recipe FROM LWDEV.DEQP_STAT WHERE EQP_ID IN (:keys)"}' } },
+    inputs: 1, outputs: 1, icon: 'font-awesome/fa-cogs',
+    label: function () { return this.name || 'Get EQP (by eqp_id)'; },
+    paletteLabel: 'Get EQP',
+  });
+</script>
+<script type="text/html" data-template-name="rtd-get-eqp">
+  <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> 名称</label>
+    <input type="text" id="node-input-name" placeholder="取设备数据"></div>
+  <div class="form-row"><label for="node-input-cfg"><i class="fa fa-cog"></i> 配置(JSON)</label></div>
+  <div class="form-row"><textarea id="node-input-cfg" rows="8" style="width:100%;font-family:monospace"></textarea></div>
+  <div class="form-tips">按候选的 <code>cur_eqp_id</code> 查设备表，合并 eqp_inhibit / eqp_recipe 等列。
+    键：matchKey(默认 cur_eqp_id) / by(结果侧列, 如 eqp_id) / sql(用 :keys=候选 eqp 值集)。
+    候选若都在同一设备，也可在 SQL 用 :eqp 直接取。</div>
+</script>
+<script type="text/html" data-help-name="rtd-get-eqp">
+  <p><b>Get EQP</b>：GET_DATA 的便捷形态，<code>matchKey=cur_eqp_id</code>。用候选所在设备 id 查设备相关表（禁投/当前recipe…）。</p>
+</script>

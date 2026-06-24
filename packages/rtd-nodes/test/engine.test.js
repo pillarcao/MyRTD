@@ -147,6 +147,20 @@ test('GET_DATA 丰富候选 + FILTER 按 attr 过滤（多次查询+过滤）', 
   e.close();
 });
 
+test('GET_DATA matchKey：按候选其它键(:keys)丰富（如按 area 查）', async () => {
+  const e = eng();
+  const ctx = e.buildContext('SCANNER-03', Date.parse('2026-06-13T10:00:00'));
+  // 候选带 area 属性；用 area 作连接键，查每个 area 的 lot 计数
+  const cands = await e.operators.get('GET_LOT_DATA').apply([],
+    { conn: 'main', sql: "SELECT * FROM lot WHERE cur_eqp_id='SCANNER-03' AND wip_state='WAITING'" }, ctx);
+  const out = await e.operators.get('GET_DATA').apply(cands, {
+    conn: 'main', matchKey: 'area', by: 'area',
+    sql: 'SELECT area, COUNT(*) AS area_wip FROM lot WHERE area IN (:keys) GROUP BY area',
+  }, ctx);
+  assert.ok(out.every((c) => typeof c.attr('area_wip') === 'number' && c.attr('area_wip') > 0));
+  e.close();
+});
+
 test('数据库连接：默认含 main(sqlite)', () => {
   const e = eng();
   const list = e.connections();

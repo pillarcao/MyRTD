@@ -7,6 +7,8 @@ const OP2TYPE = {
   FILTER: 'rtd-filter', GROUP: 'rtd-group', SORT: 'rtd-sort', SELECT: 'rtd-select', ACTION: 'rtd-action',
 };
 const TYPE2OP = Object.fromEntries(Object.entries(OP2TYPE).map(([k, v]) => [v, k]));
+TYPE2OP['rtd-get-cst'] = 'GET_DATA'; // Get Cst/EQP 是 GET_DATA 的便捷形态
+TYPE2OP['rtd-get-eqp'] = 'GET_DATA';
 const PRESETS_BY_TYPE = require('./presets').byType; // 预置节点 → 展开为通用算子
 const MARKER = 'rtd-rule:';
 
