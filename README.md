@@ -64,7 +64,7 @@ SQLite 内置可用；其它驱动需先 `npm i ibm_db`（DB2）/ `oracledb` / `
 | `runtime/node-red/` | Node-RED userDir（`settings.js` 经 `nodesDir` 加载 rtd-nodes；`flows.json` 部署产物） |
 | `flows/` | 版本化规则 flow JSON（如 `litho-default.flow.json`） |
 | `data/` | `schema.sql` + `seed.sql`（SQLite 方言）；`scripts/seed.js` 重建 `rtd.sqlite` |
-| `docs/` | **[系统总览](docs/system-overview.md)** · [msg 结构](docs/msg-schema.md) · [规则元模型](docs/rule-model.md) · [Node-RED 决策](docs/nodered-decision.md) · 索引见 [docs/README](docs/README.md) |
+| `docs/` | **[系统总览](docs/system-overview.md)** · [配置示例集](docs/cookbook.md) · [msg 结构](docs/msg-schema.md) · [规则元模型](docs/rule-model.md) · [Node-RED 决策](docs/nodered-decision.md) · 索引见 [docs/README](docs/README.md) |
 | `legacy-java/` | 归档的原 Java/Spring 引擎（对照与回归基准） |
 
 ## 数据 (POC)
