@@ -58,6 +58,21 @@ test('FILTER hard 剔除 + soft 打标', () => {
   e.close();
 });
 
+test('FILTER NOT IN：剔除 attr 在集合内的候选（如 TRAN_STAT 不属于 MI/AI）', () => {
+  const e = eng();
+  const filter = e.operators.get('FILTER');
+  const ctx = e.buildContext('SCANNER-03');
+  const cs = [
+    new Candidate('a', { carrier_tran: 'MI' }),
+    new Candidate('b', { carrier_tran: 'OK' }),
+    new Candidate('c', { carrier_tran: 'AI' }),
+    new Candidate('d', { carrier_tran: 'RDY' }),
+  ];
+  const out = filter.apply(cs, { rules: [{ attr: 'carrier_tran', op: 'NOT IN', value: ['MI', 'AI'], mode: 'hard' }] }, ctx);
+  assert.deepStrictEqual(out.map((c) => c.lotId), ['b', 'd']);
+  e.close();
+});
+
 test('按设备路由：同区不同规则', () => {
   const e = eng();
   assert.strictEqual(e.lookupRuleId('SCANNER-03'), 'litho-default');

@@ -32,8 +32,17 @@ function compare(actual, op, expected) {
     case '<=': return asDouble(actual) <= asDouble(expected);
     case '>':  return asDouble(actual) >  asDouble(expected);
     case '>=': return asDouble(actual) >= asDouble(expected);
+    case 'IN':                 return toArr(expected).some((v) => normalize(actual) === normalize(v));
+    case 'NOT IN': case 'NOT_IN': return !toArr(expected).some((v) => normalize(actual) === normalize(v));
     default: throw new Error('不支持的比较算子: ' + op);
   }
+}
+
+// 值规整为数组：支持 ["MI","AI"] 或 "MI,AI"
+function toArr(v) {
+  if (Array.isArray(v)) return v;
+  if (typeof v === 'string') return v.split(',').map((s) => s.trim());
+  return [v];
 }
 
 module.exports = { compare, normalize, asDouble };
